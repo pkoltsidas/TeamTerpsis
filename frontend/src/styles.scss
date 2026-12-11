@@ -1,0 +1,429 @@
+// Χρώματα της ομάδας: μπλε και άσπρο.
+:root {
+  --brand: #0b3c8c; // βασικό μπλε
+  --brand-2: #1a52ad; // ανοιχτότερο μπλε (κουμπιά, tabs)
+  --brand-dark: #072a63; // σκούρο μπλε (μπάρα μενού, hover)
+  --accent: #9fd4ff; // γαλάζιο για τονισμό πάνω στο μπλε
+  --accent-soft: #e3f0ff; // απαλό γαλάζιο (η γραμμή μας στη βαθμολογία)
+  --bg: #f3f6fb;
+  --card: #ffffff;
+  --ink: #0c1a33;
+  --ink-2: #26344d;
+  --muted: #4a5670;
+  --line: #dfe5ef;
+  --input-line: #c6d0e0;
+  --on-brand-muted: #bcd0f0;
+  --win-bg: #e3f5d0;
+  --win-fg: #2f5d0a;
+  --draw-bg: #eceff4;
+  --draw-fg: #3d4658;
+  --loss-bg: #fde2dc;
+  --loss-fg: #8a2410;
+  --radius: 16px;
+  --nav-h: 72px;
+  // Πλάτος περιεχομένου και πλευρικά περιθώρια (web πρώτα).
+  --content-w: 1100px;
+  --gutter: max(16px, calc((100% - var(--content-w)) / 2));
+  // Κενό στο κάτω μέρος: στο κινητό χωράει το κάτω μενού.
+  --bottom-space: 40px;
+  font-family: Commissioner, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--ink);
+  background: #dde6f3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--brand);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+// Το app είναι σχεδιασμένο πρώτα για web· στο κινητό προσαρμόζεται.
+.app-frame {
+  min-height: 100dvh;
+  background: var(--bg);
+  position: relative;
+  isolation: isolate;
+}
+
+// Το σήμα της ομάδας σαν διακριτικό φόντο, σταθερό στο κάτω μέρος της οθόνης
+// (εκεί που συνήθως δεν το σκεπάζουν οι κάρτες). Το multiply κάνει το λευκό της εικόνας διάφανο.
+.app-frame::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('/logo.jpg') no-repeat;
+  background-size: min(45vmin, 380px);
+  background-position: center bottom var(--logo-bottom, 32px);
+  opacity: 0.13;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --bottom-space: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
+    // Στο κινητό το σήμα μπαίνει ακριβώς πάνω από το κάτω μενού.
+    --logo-bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
+  }
+}
+
+// ---------- Σελίδες ----------
+.page-header {
+  background: var(--brand);
+  color: #fff;
+  padding: calc(28px + env(safe-area-inset-top)) var(--gutter) 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  h1 {
+    font-size: 30px;
+    font-weight: 800;
+  }
+
+  .sub {
+    color: var(--on-brand-muted);
+    font-size: 14px;
+  }
+}
+
+.page-body {
+  padding: 24px var(--gutter) var(--bottom-space);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 4px;
+
+  h2 {
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  a {
+    font-size: 14px;
+    font-weight: 600;
+  }
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--brand);
+  text-transform: uppercase;
+}
+
+// ---------- Κάρτες ----------
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.card-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 13px;
+}
+
+.empty {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.error-box {
+  background: var(--loss-bg);
+  color: var(--loss-fg);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.success-box {
+  background: var(--win-bg);
+  color: var(--win-fg);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+// ---------- Κουμπιά ----------
+.btn {
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 18px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  background: var(--brand);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: var(--brand-dark);
+  }
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--brand);
+  border: 1px solid var(--input-line);
+}
+
+.btn-small {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+
+.btn-danger {
+  background: var(--loss-bg);
+  color: var(--loss-fg);
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--brand-2);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+// ---------- Φόρμες ----------
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+}
+
+.input {
+  min-height: 48px;
+  border: 1px solid var(--input-line);
+  border-radius: 12px;
+  padding: 0 14px;
+  font-size: 16px;
+  background: #fff;
+  width: 100%;
+
+  &:focus {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+}
+
+textarea.input {
+  padding: 12px 14px;
+  min-height: 120px;
+  resize: vertical;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--ink-2);
+
+  input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--brand);
+  }
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+
+  > * {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+// ---------- Σήμα ομάδας ----------
+.crest {
+  border-radius: 50%;
+  background: #d3ddec;
+  color: var(--brand);
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+
+  &.ours {
+    background: var(--brand);
+    color: var(--accent);
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+// ---------- Ετικέτες ----------
+.badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.badge-WIN {
+  background: var(--win-bg);
+  color: var(--win-fg);
+}
+
+.badge-DRAW {
+  background: var(--draw-bg);
+  color: var(--draw-fg);
+}
+
+.badge-LOSS {
+  background: var(--loss-bg);
+  color: var(--loss-fg);
+}
+
+.badge-accent {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.badge-muted {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+// ---------- Tabs (Επόμενοι / Αποτελέσματα) ----------
+.segmented {
+  display: flex;
+  background: var(--brand-2);
+  border-radius: 12px;
+  padding: 4px;
+
+  button {
+    flex: 1;
+    min-height: 44px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.active {
+      background: var(--accent);
+      color: var(--ink);
+      font-weight: 700;
+    }
+  }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #e7edf6 0%, #f3f6fb 50%, #e7edf6 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+  border-radius: var(--radius);
+  min-height: 80px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
