@@ -1,0 +1,172 @@
+package gr.team.app.service;
+
+import gr.team.app.dto.LeagueDtos.MatchRequest;
+import gr.team.app.dto.LeagueDtos.MatchResponse;
+import gr.team.app.dto.LeagueDtos.ResultRequest;
+import gr.team.app.dto.LeagueDtos.TeamRequest;
+import gr.team.app.dto.LeagueDtos.TeamResponse;
+import gr.team.app.dto.StandingRow;
+import gr.team.app.exception.ConflictException;
+import gr.team.app.exception.NotFoundException;
+import gr.team.app.model.Match;
+import gr.team.app.model.MatchStatus;
+import gr.team.app.model.Team;
+import gr.team.app.repository.MatchRepository;
+import gr.team.app.repository.TeamRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+
+/** Ομάδες, αγώνες, αποτελέσματα και βαθμολογία. */
+@Service
+@Transactional(readOnly = true)
+public class LeagueService {
+
+    private final TeamRepository teams;
+    private final MatchRepository matches;
+    private final StandingsService standings;
+
+    public LeagueService(TeamRepository teams, MatchRepository matches, StandingsService standings) {
+        this.teams = teams;
+        this.matches = matches;
+        this.standings = standings;
+    }
+
+    // ---------- Βαθμολογία ----------
+
+    public List<StandingRow> standings() {
+        return standings.compute(teams.findAll(), matches.findByStatus(MatchStatus.FINISHED));
+    }
+
+    public Optional<StandingRow> ourStanding() {
+        return standings().stream().filter(StandingRow::ourTeam).findFirst();
+    }
+
+    // ---------- Αγώνες (ανάγνωση) ----------
+
+    public List<MatchResponse> ourUpcoming() {
+        return matches.findOurUpcoming(MatchStatus.FINISHED).stream().map(MatchResponse::from).toList();
+    }
+
+    public List<MatchResponse> ourResults() {
+        return matches.findOurResults(MatchStatus.FINISHED).stream().map(MatchResponse::from).toList();
+    }
+
+    /** Όλος ο όμιλος: πρόγραμμα (όλες οι ομάδες). */
+    public List<MatchResponse> leagueUpcoming() {
+        return matches.findByStatusNotOrderByKickoffAsc(MatchStatus.FINISHED).stream().map(MatchResponse::from).toList();
+    }
+
+    /** Όλος ο όμιλος: αποτελέσματα (όλες οι ομάδες), πιο πρόσφατα πρώτα. */
+    public List<MatchResponse> leagueResults() {
+        return matches.findByStatusOrderByKickoffDesc(MatchStatus.FINISHED).stream().map(MatchResponse::from).toList();
+    }
+
+    public List<MatchResponse> allMatches() {
+        return matches.findAllByOrderByKickoffAsc().stream().map(MatchResponse::from).toList();
+    }
+
+    // ---------- Ομάδες ----------
+
+    public List<TeamResponse> allTeams() {
+        return teams.findAllByOrderByNameAsc().stream().map(TeamResponse::from).toList();
+    }
+
+    @Transactional
+    public TeamResponse createTeam(TeamRequest req) {
+        if (teams.existsByNameIgnoreCase(req.name().trim())) {
+            throw new ConflictException("Υπάρχει ήδη ομάδα με αυτό το όνομα");
+        }
+        if (req.ourTeam()) clearOurTeamFlag();
+        Team t = new Team(req.name().trim(), req.ourTeam());
+        t.setLogoUrl(req.logoUrl());
+        return TeamResponse.from(teams.save(t));
+    }
+
+    @Transactional
+    public TeamResponse updateTeam(String id, TeamRequest req) {
+        Team t = team(id);
+        if (!t.getName().equalsIgnoreCase(req.name().trim()) && teams.existsByNameIgnoreCase(req.name().trim())) {
+            throw new ConflictException("Υπάρχει ήδη ομάδα με αυτό το όνομα");
+        }
+        if (req.ourTeam() && !t.isOurTeam()) clearOurTeamFlag();
+        t.setName(req.name().trim());
+        t.setLogoUrl(req.logoUrl());
+        t.setOurTeam(req.ourTeam());
+        return TeamResponse.from(t);
+    }
+
+    @Transactional
+    public void deleteTeam(String id) {
+        Team t = team(id);
+        if (matches.existsByHomeTeamOrAwayTeam(t, t)) {
+            throw new ConflictException("Η ομάδα έχει αγώνες· σβήσε πρώτα τους αγώνες της");
+        }
+        teams.delete(t);
+    }
+
+    /** Μόνο μία ομάδα μπορεί να είναι «η δική μας». */
+    private void clearOurTeamFlag() {
+        teams.findAll().forEach(other -> other.setOurTeam(false));
+    }
+
+    // ---------- Αγώνες (admin) ----------
+
+    @Transactional
+    public MatchResponse createMatch(MatchRequest req) {
+        Match m = new Match(team(req.homeTeamId()), team(req.awayTeamId()), req.kickoff(), req.venue(), req.round());
+        checkDifferentTeams(m);
+        return MatchResponse.from(matches.save(m));
+    }
+
+    @Transactional
+    public MatchResponse updateMatch(String id, MatchRequest req) {
+        Match m = match(id);
+        m.setHomeTeam(team(req.homeTeamId()));
+        m.setAwayTeam(team(req.awayTeamId()));
+        checkDifferentTeams(m);
+        m.setKickoff(req.kickoff());
+        m.setVenue(req.venue());
+        m.setRound(req.round());
+        return MatchResponse.from(m);
+    }
+
+    /** Ο admin περνάει σκορ → η βαθμολογία αλλάζει αυτόματα (υπολογίζεται κάθε φορά). */
+    @Transactional
+    public MatchResponse recordResult(String id, ResultRequest req) {
+        Match m = match(id);
+        m.recordResult(req.homeScore(), req.awayScore());
+        return MatchResponse.from(m);
+    }
+
+    /** Αναβολή, ή ακύρωση αποτελέσματος (επιστρέφει σε προγραμματισμένο). */
+    @Transactional
+    public MatchResponse changeStatus(String id, MatchStatus status) {
+        Match m = match(id);
+        m.clearResult(status);
+        return MatchResponse.from(m);
+    }
+
+    @Transactional
+    public void deleteMatch(String id) {
+        matches.delete(match(id));
+    }
+
+    // ---------- Βοηθητικά ----------
+
+    private Team team(String id) {
+        return teams.findById(id).orElseThrow(() -> new NotFoundException("Η ομάδα " + id + " δεν βρέθηκε"));
+    }
+
+    private Match match(String id) {
+        return matches.findById(id).orElseThrow(() -> new NotFoundException("Ο αγώνας " + id + " δεν βρέθηκε"));
+    }
+
+    private static void checkDifferentTeams(Match m) {
+        if (m.getHomeTeam().getId().equals(m.getAwayTeam().getId())) {
+            throw new IllegalArgumentException("Γηπεδούχος και φιλοξενούμενος πρέπει να είναι διαφορετικές ομάδες");
+        }
+    }
+}

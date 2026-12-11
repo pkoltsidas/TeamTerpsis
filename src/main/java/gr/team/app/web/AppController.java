@@ -1,0 +1,127 @@
+package gr.team.app.web;
+
+import gr.team.app.dto.AboutDtos.AboutResponse;
+import gr.team.app.dto.AnnouncementDtos.AnnouncementResponse;
+import gr.team.app.dto.HomeResponse;
+import gr.team.app.dto.LeagueDtos.MatchResponse;
+import gr.team.app.dto.LeagueDtos.TeamResponse;
+import gr.team.app.dto.MatchDetailDtos.MatchDetails;
+import gr.team.app.dto.PlayerDtos.PlayerResponse;
+import gr.team.app.dto.PlayerStatsDtos.PlayerProfile;
+import gr.team.app.dto.PlayerStatsDtos.PlayerStats;
+import gr.team.app.dto.StaffDtos.StaffResponse;
+import gr.team.app.dto.StandingRow;
+import gr.team.app.service.AboutService;
+import gr.team.app.service.ContentService;
+import gr.team.app.service.LeagueService;
+import gr.team.app.service.MatchDetailService;
+import gr.team.app.service.PlayerStatsService;
+import gr.team.app.service.StaffService;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/** Ό,τι βλέπει κάθε συνδεδεμένος χρήστης: μία ομάδα endpoints για κάθε οθόνη του app. */
+@RestController
+@RequestMapping("/api")
+public class AppController {
+
+    private final LeagueService league;
+    private final ContentService content;
+    private final MatchDetailService matchDetails;
+    private final AboutService about;
+    private final StaffService staff;
+    private final PlayerStatsService stats;
+
+    public AppController(LeagueService league, ContentService content, MatchDetailService matchDetails,
+                         AboutService about, StaffService staff, PlayerStatsService stats) {
+        this.staff = staff;
+        this.stats = stats;
+        this.league = league;
+        this.content = content;
+        this.matchDetails = matchDetails;
+        this.about = about;
+    }
+
+    /** Η σελίδα «Η Ομάδα»: στοιχεία, ποιοι είμαστε, ιστορία, αξίες. */
+    @GetMapping("/about")
+    public AboutResponse about() {
+        return about.get();
+    }
+
+    /** Αρχική: επόμενος αγώνας, τελευταίο αποτέλεσμα, θέση στη βαθμολογία, 3 τελευταίες ανακοινώσεις. */
+    @GetMapping("/home")
+    public HomeResponse home() {
+        return new HomeResponse(
+                league.ourUpcoming().stream().findFirst().orElse(null),
+                league.ourResults().stream().findFirst().orElse(null),
+                league.ourStanding().orElse(null),
+                content.latestAnnouncements());
+    }
+
+    @GetMapping("/announcements")
+    public List<AnnouncementResponse> announcements() {
+        return content.allAnnouncements();
+    }
+
+    @GetMapping("/announcements/{id}")
+    public AnnouncementResponse announcement(@PathVariable String id) {
+        return content.announcement(id);
+    }
+
+    /**
+     * Αγώνες: view=upcoming (προεπιλογή) | results | league-upcoming | league-results | all.
+     * upcoming / results: μόνο οι δικοί μας. league-*: όλες οι ομάδες του ομίλου. all: όλοι, χρονολογικά.
+     */
+    @GetMapping("/matches")
+    public List<MatchResponse> matches(@RequestParam(defaultValue = "upcoming") String view) {
+        return switch (view) {
+            case "upcoming" -> league.ourUpcoming();
+            case "results" -> league.ourResults();
+            case "league-upcoming" -> league.leagueUpcoming();
+            case "league-results" -> league.leagueResults();
+            case "all" -> league.allMatches();
+            default -> throw new IllegalArgumentException(
+                    "Το view πρέπει να είναι upcoming, results, league-upcoming, league-results ή all");
+        };
+    }
+
+    /** Ένας αγώνας με γκολ, κάρτες, αλλαγές και σύνθεση. */
+    @GetMapping("/matches/{id}")
+    public MatchDetails match(@PathVariable String id) {
+        return matchDetails.details(id);
+    }
+
+    @GetMapping("/standings")
+    public List<StandingRow> standings() {
+        return league.standings();
+    }
+
+    @GetMapping("/players")
+    public List<PlayerResponse> roster() {
+        return content.activeRoster();
+    }
+
+    /** Στατιστικά σεζόν: συμμετοχές, λεπτά, γκολ, ασίστ, κάρτες (από τους ολοκληρωμένους αγώνες μας). */
+    @GetMapping("/players/stats")
+    public List<PlayerStats> playerStats() {
+        return stats.seasonStats();
+    }
+
+    /** Ένας παίκτης: στοιχεία, σύνολα και αγώνας-αγώνας. */
+    @GetMapping("/players/{id}")
+    public PlayerProfile player(@PathVariable String id) {
+        return stats.profile(id);
+    }
+
+    /** Τεχνικό επιτελείο (ενεργοί): προπονητής, γυμναστής, ιατρός. */
+    @GetMapping("/staff")
+    public List<StaffResponse> staff() {
+        return staff.active();
+    }
+
+    @GetMapping("/teams")
+    public List<TeamResponse> teams() {
+        return league.allTeams();
+    }
+}
