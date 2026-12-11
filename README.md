@@ -4,19 +4,24 @@
 
 | Φάκελος | Τι είναι |
 |---|---|
-| `backend/` | Spring Boot 3 (Java 21) + PostgreSQL. Δες `backend/README.md`. |
-| `frontend/` | Angular. Δες `frontend/README.md`. |
+| `backend/` | Spring Boot 3 (Java 21) + PostgreSQL. Δες `backend/README.md`. Άνοιξέ το στο IntelliJ. |
+| `frontend/` | Angular. Δες `frontend/README.md`. Τοπικά: `cd frontend && npm install && npx ng serve`. |
 
-## Ενημέρωση του repository
+## Branches και περιβάλλοντα
 
-Η δουλειά γίνεται στα δύο projects (`team-backend`, `team-frontend`), το καθένα με το δικό του git.
-Αφού κάνεις commit εκεί, τρέξε από αυτόν τον φάκελο:
+| Branch | Περιβάλλον | Πότε αλλάζει |
+|---|---|---|
+| `qa` | **QA** server (δοκιμές) | κάθε φορά που κάνεις push στο `qa` |
+| `master` | **PROD** server | μόνο με `./promote.sh`, αφού εγκριθεί το QA |
 
-```
-./sync.sh
-```
+## Ροή μιας αλλαγής
 
-Φέρνει τα νέα commits και των δύο εδώ (στους φακέλους `backend/` και `frontend/`) και κάνει push στο GitHub.
+1. Δουλεύεις στο branch **`qa`**: αλλαγή, δοκιμή τοπικά, commit, `git push`.
+2. Στον QA server: `./deploy.sh` → οι testers δοκιμάζουν.
+3. Όταν το QA είναι εντάξει, στο Mac: `./promote.sh` (περνάει το `qa` στο `master` και κάνει push).
+4. Στον PROD server: `./deploy.sh` (κρατάει πρώτα backup της βάσης).
+
+Ποτέ commit απευθείας στο `master`.
 
 ## Ανέβασμα σε server
 
