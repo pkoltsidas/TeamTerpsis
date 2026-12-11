@@ -1,7 +1,19 @@
-# Ανέβασμα σε Oracle Cloud (δωρεάν server για QA)
+# Ανέβασμα σε Oracle Cloud: QA και PROD
 
-Η εφαρμογή τρέχει με Docker σε έναν server: **PostgreSQL**, **backend** (Spring Boot) και **Caddy**
+Δύο δωρεάν servers, ο καθένας με δική του βάση, δικό του `.env` και δικό του domain:
+
+| Server | Branch | Shape (Always Free) | Domain (παράδειγμα) |
+|---|---|---|---|
+| **QA** | `qa` | 1 OCPU / 6 GB | `qa-152-70-10-20.sslip.io`* ή `qa.terpsithea.gr` |
+| **PROD** | `master` | 3 OCPU / 18 GB | `152-70-10-21.sslip.io` ή `terpsithea.gr` |
+
+\* Με sslip.io, οτιδήποτε πριν από το IP είναι ελεύθερο (`qa-152-70-10-20.sslip.io` δείχνει στο `152.70.10.20`).
+
+Σε κάθε server τρέχουν με Docker: **PostgreSQL**, **backend** (Spring Boot) και **Caddy**
 (σερβίρει το Angular, στέλνει το `/api` στο backend και βγάζει μόνος του HTTPS).
+
+**Τα βήματα 1–6 γίνονται μία φορά για κάθε server.** Οι διαφορές QA/PROD είναι μόνο στο shape (βήμα 1),
+στο branch (βήμα 5) και στις τιμές του `.env`.
 
 ---
 
@@ -11,7 +23,9 @@
    δεν χρεώνει όσο μένεις στους πόρους «Always Free». Η **home region** δεν αλλάζει μετά: διάλεξε κάποια κοντινή (π.χ. Frankfurt).
 2. Μενού → **Compute → Instances → Create instance**:
    - **Image:** Ubuntu 24.04
-   - **Shape:** *Change shape* → **Ampere** → `VM.Standard.A1.Flex`, **2 OCPU / 12 GB** (αρκετό· είναι «Always Free»)
+   - **Shape:** *Change shape* → **Ampere** → `VM.Standard.A1.Flex`: **QA 1 OCPU / 6 GB**, **PROD 3 OCPU / 18 GB**
+     (μαζί 4 OCPU / 24 GB = όλο το «Always Free»· μην ξεπεράσεις αυτό το σύνολο)
+   - **Όνομα:** `terpsis-qa` / `terpsis-prod`, για να τα ξεχωρίζεις
    - **Networking:** άφησε το προεπιλεγμένο VCN, με **public IPv4 address**
    - **SSH keys:** *Generate a key pair for me* και **κατέβασε το private key** (δεν ξαναδίνεται)
    - Αν βγει «Out of capacity» για Ampere: δοκίμασε άλλο *Availability domain* ή ξανά αργότερα.
@@ -52,8 +66,16 @@ exit
 
 ## 5. Κώδικας και ρυθμίσεις
 
+QA server:
 ```
-git clone https://github.com/pkoltsidas/TeamTerpsis.git
+git clone -b qa https://github.com/pkoltsidas/TeamTerpsis.git
+```
+PROD server:
+```
+git clone -b master https://github.com/pkoltsidas/TeamTerpsis.git
+```
+Και στους δύο:
+```
 cd TeamTerpsis
 cp .env.example .env
 nano .env
@@ -68,12 +90,14 @@ nano .env
 - `JWT_SECRET`: τρέξε `openssl rand -base64 48` και βάλε το αποτέλεσμα
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: ο λογαριασμός διαχειριστή (**όχι** `admin123`)
 
+**Διαφορετικές τιμές σε QA και PROD** για `DB_PASSWORD`, `JWT_SECRET` και `ADMIN_PASSWORD`.
+
 > Αν το repository είναι private, το `git clone` ζητάει username (`pkoltsidas`) και ως password το **token** του GitHub.
 
 ## 6. Ξεκίνημα
 
 ```
-docker compose up -d --build
+./deploy.sh
 ```
 
 Η πρώτη φορά αργεί (5–10 λεπτά: κατεβάζει εξαρτήσεις και χτίζει backend και frontend).
@@ -89,13 +113,16 @@ docker compose logs -f web         # logs του Caddy (π.χ. αν δεν βγ�
 
 ## 7. Ενημέρωση με νέα έκδοση
 
-Στο Mac: commit στα projects και `./sync.sh`. Μετά στον server:
+**QA** (μετά από `git push` στο `qa`):
+```
+cd ~/TeamTerpsis && ./deploy.sh
+```
 
+**PROD** (αφού εγκριθεί το QA): στο Mac `./promote.sh`, και μετά στον PROD server:
 ```
-cd ~/TeamTerpsis
-git pull
-docker compose up -d --build
+cd ~/TeamTerpsis && ./deploy.sh
 ```
+Στο PROD το `deploy.sh` κρατάει πρώτα backup της βάσης στο `backups/`.
 
 Η βάση **μένει** (είναι στο volume `db-data`). Νέες στήλες προστίθενται μόνες τους στην εκκίνηση.
 
