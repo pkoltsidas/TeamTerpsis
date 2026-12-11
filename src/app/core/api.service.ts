@@ -1,0 +1,134 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { API_BASE } from './config';
+import {
+  About,
+  AboutRequest,
+  Announcement,
+  AnnouncementRequest,
+  EventRequest,
+  Match,
+  MatchDetails,
+  MatchRequest,
+  MatchStatus,
+  Player,
+  PlayerRequest,
+  StaffMember,
+  StaffRequest,
+  Team,
+  TeamRequest,
+} from './models';
+
+/**
+ * Οι κλήσεις που ΑΛΛΑΖΟΥΝ δεδομένα (admin).
+ * Οι αναγνώσεις γίνονται με httpResource μέσα στις σελίδες, στις διευθύνσεις του URLS.
+ */
+export const URLS = {
+  home: `${API_BASE}/home`,
+  announcements: `${API_BASE}/announcements`,
+  matches: (view: 'upcoming' | 'results' | 'league-upcoming' | 'league-results' | 'all') => `${API_BASE}/matches?view=${view}`,
+  match: (id: string) => `${API_BASE}/matches/${id}`,
+  standings: `${API_BASE}/standings`,
+  players: `${API_BASE}/players`,
+  playerStats: `${API_BASE}/players/stats`,
+  player: (id: string) => `${API_BASE}/players/${id}`,
+  teams: `${API_BASE}/teams`,
+  about: `${API_BASE}/about`,
+  adminPlayers: `${API_BASE}/admin/players`,
+  staff: `${API_BASE}/staff`,
+  adminStaff: `${API_BASE}/admin/staff`,
+  adminUsers: `${API_BASE}/admin/users`,
+};
+
+@Injectable({ providedIn: 'root' })
+export class AdminApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = `${API_BASE}/admin`;
+
+  // Ανακοινώσεις
+  createAnnouncement(body: AnnouncementRequest): Observable<Announcement> {
+    return this.http.post<Announcement>(`${this.base}/announcements`, body);
+  }
+  updateAnnouncement(id: string, body: AnnouncementRequest): Observable<Announcement> {
+    return this.http.put<Announcement>(`${this.base}/announcements/${id}`, body);
+  }
+  deleteAnnouncement(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/announcements/${id}`);
+  }
+
+  // Ομάδες
+  createTeam(body: TeamRequest): Observable<Team> {
+    return this.http.post<Team>(`${this.base}/teams`, body);
+  }
+  updateTeam(id: string, body: TeamRequest): Observable<Team> {
+    return this.http.put<Team>(`${this.base}/teams/${id}`, body);
+  }
+  deleteTeam(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/teams/${id}`);
+  }
+
+  // Αγώνες
+  createMatch(body: MatchRequest): Observable<Match> {
+    return this.http.post<Match>(`${this.base}/matches`, body);
+  }
+  updateMatch(id: string, body: MatchRequest): Observable<Match> {
+    return this.http.put<Match>(`${this.base}/matches/${id}`, body);
+  }
+  recordResult(id: string, homeScore: number, awayScore: number): Observable<Match> {
+    return this.http.put<Match>(`${this.base}/matches/${id}/result`, { homeScore, awayScore });
+  }
+  changeStatus(id: string, status: Exclude<MatchStatus, 'FINISHED'>): Observable<Match> {
+    return this.http.put<Match>(`${this.base}/matches/${id}/status`, { status });
+  }
+  deleteMatch(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/matches/${id}`);
+  }
+
+  // Λεπτομέρειες αγώνα
+  addEvent(matchId: string, body: EventRequest): Observable<MatchDetails> {
+    return this.http.post<MatchDetails>(`${this.base}/matches/${matchId}/events`, body);
+  }
+  deleteEvent(matchId: string, eventId: string): Observable<MatchDetails> {
+    return this.http.delete<MatchDetails>(`${this.base}/matches/${matchId}/events/${eventId}`);
+  }
+  saveLineup(
+    matchId: string,
+    starters: { playerId: string; number: number }[],
+    bench: { playerId: string; number: number }[],
+  ): Observable<MatchDetails> {
+    return this.http.put<MatchDetails>(`${this.base}/matches/${matchId}/lineup`, { starters, bench });
+  }
+
+  // Ρόστερ
+  createPlayer(body: PlayerRequest): Observable<Player> {
+    return this.http.post<Player>(`${this.base}/players`, body);
+  }
+  updatePlayer(id: string, body: PlayerRequest): Observable<Player> {
+    return this.http.put<Player>(`${this.base}/players/${id}`, body);
+  }
+  deletePlayer(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/players/${id}`);
+  }
+
+  // «Η Ομάδα»
+  updateAbout(body: AboutRequest): Observable<About> {
+    return this.http.put<About>(`${this.base}/about`, body);
+  }
+
+  // Τεχνικό επιτελείο
+  createStaff(body: StaffRequest): Observable<StaffMember> {
+    return this.http.post<StaffMember>(`${this.base}/staff`, body);
+  }
+  updateStaff(id: string, body: StaffRequest): Observable<StaffMember> {
+    return this.http.put<StaffMember>(`${this.base}/staff/${id}`, body);
+  }
+  deleteStaff(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/staff/${id}`);
+  }
+
+  // Χρήστες
+  deleteUser(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/users/${id}`);
+  }
+}
