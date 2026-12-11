@@ -27,4 +27,24 @@ public final class PlayerStatsDtos {
 
     /** Η σελίδα του παίκτη: στοιχεία, σύνολα, και αγώνας-αγώνας (πιο πρόσφατος πρώτος). */
     public record PlayerProfile(PlayerResponse player, PlayerStats totals, List<PlayerMatchLine> matches) { }
+
+    /**
+     * Γκολ της ομάδας μας στους ολοκληρωμένους αγώνες.
+     * Τα σύνολα (goalsFor / goalsAgainst) βγαίνουν από τα τελικά σκορ· ο χωρισμός σε ημίχρονα από τα
+     * γεγονότα (Α' ημίχρονο: έως και το 45'), οπότε αν λείπουν γεγονότα τα ημίχρονα δεν αθροίζουν στο σύνολο.
+     * minutesPerGoal: κάθε πόσα λεπτά σκοράρουμε (null αν δεν έχουμε γκολ).
+     */
+    public record TeamGoalStats(
+            int matches, int minutesPlayed,
+            int goalsFor, int goalsAgainst,
+            Integer minutesPerGoal, Integer minutesPerGoalConceded,
+            int goalsForFirstHalf, int goalsForSecondHalf,
+            int goalsAgainstFirstHalf, int goalsAgainstSecondHalf
+    ) { }
+
+    /** Οι πρώτοι παίκτες σε μια κατηγορία (μόνο όσοι έχουν τιμή πάνω από 0). */
+    public record Leaders(List<PlayerStats> minutes, List<PlayerStats> goals, List<PlayerStats> cards) { }
+
+    /** Η σύνοψη της καρτέλας «Στατιστικά»: γκολ ομάδας και πρώτοι παίκτες. */
+    public record StatsOverview(TeamGoalStats team, Leaders leaders) { }
 }

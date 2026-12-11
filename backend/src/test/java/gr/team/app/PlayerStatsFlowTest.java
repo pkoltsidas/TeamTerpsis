@@ -140,6 +140,30 @@ class PlayerStatsFlowTest {
                 .andExpect(jsonPath("$.totals.appearances").value(2))
                 .andExpect(jsonPath("$.totals.starts").value(0));
 
+        // Σύνοψη: 2 αγώνες (180'), 3-0 γκολ · Α' ημίχρονο 10', 20' · Β' ημίχρονο 80'
+        mvc.perform(get("/api/players/stats/overview").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.team.matches").value(2))
+                .andExpect(jsonPath("$.team.minutesPlayed").value(180))
+                .andExpect(jsonPath("$.team.goalsFor").value(3))
+                .andExpect(jsonPath("$.team.goalsAgainst").value(0))
+                .andExpect(jsonPath("$.team.minutesPerGoal").value(60))
+                .andExpect(jsonPath("$.team.minutesPerGoalConceded").doesNotExist())
+                .andExpect(jsonPath("$.team.goalsForFirstHalf").value(2))
+                .andExpect(jsonPath("$.team.goalsForSecondHalf").value(1))
+                .andExpect(jsonPath("$.team.goalsAgainstFirstHalf").value(0))
+                // λεπτά: A 155, B 150, C 50
+                .andExpect(jsonPath("$.leaders.minutes.length()").value(3))
+                .andExpect(jsonPath("$.leaders.minutes[0].fullName").value("Άλφα Α"))
+                .andExpect(jsonPath("$.leaders.minutes[2].fullName").value("Γάμμα Γ"))
+                // γκολ: όλοι από 1, πρώτος όποιος σκόραρε σε λιγότερα λεπτά
+                .andExpect(jsonPath("$.leaders.goals.length()").value(3))
+                .andExpect(jsonPath("$.leaders.goals[0].fullName").value("Γάμμα Γ"))
+                // κάρτες: A (κόκκινη) πριν από B (κίτρινη), ο C δεν έχει
+                .andExpect(jsonPath("$.leaders.cards.length()").value(2))
+                .andExpect(jsonPath("$.leaders.cards[0].fullName").value("Άλφα Α"))
+                .andExpect(jsonPath("$.leaders.cards[1].fullName").value("Βήτα Β"));
+
         // Αγώνας χωρίς αγωνιστική, ομάδα ή ημερομηνία: 400
         for (String bad : new String[]{
                 """

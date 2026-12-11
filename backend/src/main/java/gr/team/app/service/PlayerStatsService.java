@@ -4,7 +4,10 @@ import gr.team.app.dto.LeagueDtos.MatchResponse;
 import gr.team.app.dto.PlayerDtos.PlayerResponse;
 import gr.team.app.dto.PlayerStatsDtos.PlayerMatchLine;
 import gr.team.app.dto.PlayerStatsDtos.PlayerProfile;
+import gr.team.app.dto.PlayerStatsDtos.Leaders;
 import gr.team.app.dto.PlayerStatsDtos.PlayerStats;
+import gr.team.app.dto.PlayerStatsDtos.StatsOverview;
+import gr.team.app.dto.PlayerStatsDtos.TeamGoalStats;
 import gr.team.app.exception.NotFoundException;
 import gr.team.app.model.*;
 import gr.team.app.repository.MatchRepository;
@@ -15,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 /**
  * Στατιστικά παικτών από τους ολοκληρωμένους αγώνες της ομάδας μας.
@@ -55,6 +59,63 @@ public class PlayerStatsService {
                         .thenComparing(Comparator.comparingInt(PlayerStats::minutes).reversed())
                         .thenComparing(PlayerStats::fullName))
                 .toList();
+    }
+
+    /** Πόσοι παίκτες φαίνονται σε κάθε λίστα «πρώτων». */
+    static final int LEADERS = 5;
+
+    /** Τελευταίο λεπτό του Α' ημιχρόνου (τα γεγονότα έχουν ακέραιο λεπτό, χωρίς καθυστερήσεις). */
+    static final int HALF_TIME = 45;
+
+    /** Σύνοψη: γκολ της ομάδας (ανά ημίχρονο, κάθε πόσα λεπτά) και οι πρώτοι σε λεπτά, γκολ, κάρτες. */
+    public StatsOverview overview() {
+        List<PlayerStats> all = seasonStats();
+        Comparator<PlayerStats> byName = Comparator.comparing(PlayerStats::fullName);
+        Leaders leaders = new Leaders(
+                top(all, PlayerStats::minutes, Comparator.comparingInt(PlayerStats::appearances).reversed().thenComparing(byName)),
+                top(all, PlayerStats::goals, Comparator.comparingInt(PlayerStats::minutes).thenComparing(byName)),
+                top(all, s -> s.yellowCards() + s.redCards(),
+                        Comparator.comparingInt(PlayerStats::redCards).reversed().thenComparing(byName)));
+        return new StatsOverview(teamGoals(), leaders);
+    }
+
+    /** Οι πρώτοι LEADERS με τιμή > 0, φθίνουσα· οι ισοβαθμίες με το tieBreak. */
+    private static List<PlayerStats> top(List<PlayerStats> all, ToIntFunction<PlayerStats> value,
+                                         Comparator<PlayerStats> tieBreak) {
+        return all.stream()
+                .filter(s -> value.applyAsInt(s) > 0)
+                .sorted(Comparator.comparingInt(value).reversed().thenComparing(tieBreak))
+                .limit(LEADERS)
+                .toList();
+    }
+
+    private TeamGoalStats teamGoals() {
+        int played = 0, gf = 0, ga = 0, gf1 = 0, gf2 = 0, ga1 = 0, ga2 = 0;
+        for (Match m : matches.findOurResults(MatchStatus.FINISHED)) {
+            if (m.getHomeScore() == null || m.getAwayScore() == null) continue;
+            boolean home = m.getHomeTeam().isOurTeam();
+            played++;
+            gf += home ? m.getHomeScore() : m.getAwayScore();
+            ga += home ? m.getAwayScore() : m.getHomeScore();
+            for (MatchEvent e : m.getEvents()) {
+                if (!e.getType().isGoal()) continue;
+                boolean first = e.getMinute() <= HALF_TIME;
+                // η ομάδα του γεγονότος είναι αυτή που παίρνει το γκολ (και στο αυτογκόλ)
+                if (e.getTeam().isOurTeam()) {
+                    if (first) gf1++; else gf2++;
+                } else {
+                    if (first) ga1++; else ga2++;
+                }
+            }
+        }
+        int minutesPlayed = played * matchMinutes;
+        return new TeamGoalStats(played, minutesPlayed, gf, ga,
+                perGoal(minutesPlayed, gf), perGoal(minutesPlayed, ga), gf1, gf2, ga1, ga2);
+    }
+
+    /** Κάθε πόσα λεπτά ένα γκολ, στρογγυλεμένο· null αν δεν υπάρχουν γκολ. */
+    private static Integer perGoal(int minutes, int goals) {
+        return goals == 0 ? null : Math.round((float) minutes / goals);
     }
 
     public PlayerProfile profile(String playerId) {

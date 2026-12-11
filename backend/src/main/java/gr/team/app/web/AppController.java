@@ -9,6 +9,7 @@ import gr.team.app.dto.MatchDetailDtos.MatchDetails;
 import gr.team.app.dto.PlayerDtos.PlayerResponse;
 import gr.team.app.dto.PlayerStatsDtos.PlayerProfile;
 import gr.team.app.dto.PlayerStatsDtos.PlayerStats;
+import gr.team.app.dto.PlayerStatsDtos.StatsOverview;
 import gr.team.app.dto.StaffDtos.StaffResponse;
 import gr.team.app.dto.StandingRow;
 import gr.team.app.service.AboutService;
@@ -106,6 +107,12 @@ public class AppController {
     @GetMapping("/players/stats")
     public List<PlayerStats> playerStats() {
         return stats.seasonStats();
+    }
+
+    /** Σύνοψη στατιστικών: γκολ ομάδας ανά ημίχρονο, κάθε πόσα λεπτά γκολ, πρώτοι σε λεπτά/γκολ/κάρτες. */
+    @GetMapping("/players/stats/overview")
+    public StatsOverview statsOverview() {
+        return stats.overview();
     }
 
     /** Ένας παίκτης: στοιχεία, σύνολα και αγώνας-αγώνας. */
