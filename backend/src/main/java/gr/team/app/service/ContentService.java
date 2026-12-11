@@ -1,0 +1,137 @@
+package gr.team.app.service;
+
+import gr.team.app.dto.AnnouncementDtos.AnnouncementRequest;
+import gr.team.app.dto.AnnouncementDtos.AnnouncementResponse;
+import gr.team.app.dto.PlayerDtos.PlayerRequest;
+import gr.team.app.dto.PlayerDtos.PlayerResponse;
+import gr.team.app.exception.ConflictException;
+import gr.team.app.exception.NotFoundException;
+import gr.team.app.model.Announcement;
+import gr.team.app.model.AppUser;
+import gr.team.app.model.Player;
+import gr.team.app.repository.AnnouncementRepository;
+import gr.team.app.repository.LineupEntryRepository;
+import gr.team.app.repository.MatchEventRepository;
+import gr.team.app.repository.PlayerRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Comparator;
+import java.util.List;
+
+/** Ανακοινώσεις και ρόστερ. */
+@Service
+@Transactional(readOnly = true)
+public class ContentService {
+
+    /** Τερματοφύλακες → αμυντικοί → μέσοι → επιθετικοί, και μέσα σε κάθε θέση κατά νούμερο. */
+    private static final Comparator<Player> ROSTER_ORDER = Comparator
+            .comparing(Player::getPosition)
+            .thenComparing(Player::getShirtNumber, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(Player::getLastName);
+
+    private final AnnouncementRepository announcements;
+    private final PlayerRepository players;
+    private final LineupEntryRepository lineups;
+    private final MatchEventRepository events;
+
+    public ContentService(AnnouncementRepository announcements, PlayerRepository players,
+                          LineupEntryRepository lineups, MatchEventRepository events) {
+        this.announcements = announcements;
+        this.players = players;
+        this.lineups = lineups;
+        this.events = events;
+    }
+
+    // ---------- Ανακοινώσεις ----------
+
+    public List<AnnouncementResponse> allAnnouncements() {
+        return announcements.findAllByOrderByPinnedDescCreatedAtDesc().stream().map(AnnouncementResponse::from).toList();
+    }
+
+    public List<AnnouncementResponse> latestAnnouncements() {
+        return announcements.findTop3ByOrderByPinnedDescCreatedAtDesc().stream().map(AnnouncementResponse::from).toList();
+    }
+
+    public AnnouncementResponse announcement(String id) {
+        return AnnouncementResponse.from(findAnnouncement(id));
+    }
+
+    @Transactional
+    public AnnouncementResponse createAnnouncement(AnnouncementRequest req, AppUser author) {
+        Announcement a = new Announcement(req.title().trim(), req.body(), author);
+        a.setImageUrl(req.imageUrl());
+        a.setPinned(req.pinned());
+        return AnnouncementResponse.from(announcements.save(a));
+    }
+
+    @Transactional
+    public AnnouncementResponse updateAnnouncement(String id, AnnouncementRequest req) {
+        Announcement a = findAnnouncement(id);
+        a.setTitle(req.title().trim());
+        a.setBody(req.body());
+        a.setImageUrl(req.imageUrl());
+        a.setPinned(req.pinned());
+        return AnnouncementResponse.from(a);
+    }
+
+    @Transactional
+    public void deleteAnnouncement(String id) {
+        announcements.delete(findAnnouncement(id));
+    }
+
+    private Announcement findAnnouncement(String id) {
+        return announcements.findById(id)
+                .orElseThrow(() -> new NotFoundException("Η ανακοίνωση " + id + " δεν βρέθηκε"));
+    }
+
+    // ---------- Ρόστερ ----------
+
+    /** Για τους χρήστες: μόνο οι ενεργοί παίκτες. */
+    public List<PlayerResponse> activeRoster() {
+        return players.findByActiveTrue().stream().sorted(ROSTER_ORDER).map(PlayerResponse::from).toList();
+    }
+
+    /** Για τον admin: και όσοι έφυγαν. */
+    public List<PlayerResponse> fullRoster() {
+        return players.findAll().stream().sorted(ROSTER_ORDER).map(PlayerResponse::from).toList();
+    }
+
+    @Transactional
+    public PlayerResponse createPlayer(PlayerRequest req) {
+        Player p = new Player(req.firstName().trim(), req.lastName().trim(), req.shirtNumber(), req.position());
+        applyDetails(p, req);
+        return PlayerResponse.from(players.save(p));
+    }
+
+    @Transactional
+    public PlayerResponse updatePlayer(String id, PlayerRequest req) {
+        Player p = findPlayer(id);
+        p.setFirstName(req.firstName().trim());
+        p.setLastName(req.lastName().trim());
+        p.setShirtNumber(req.shirtNumber());
+        p.setPosition(req.position());
+        applyDetails(p, req);
+        return PlayerResponse.from(p);
+    }
+
+    private static void applyDetails(Player p, PlayerRequest req) {
+        p.setPhotoUrl(req.photoUrl());
+        if (req.active() != null) p.setActive(req.active());
+        p.setBirthDate(req.birthDate());
+        p.setBio(req.bio() == null || req.bio().isBlank() ? null : req.bio().trim());
+    }
+
+    @Transactional
+    public void deletePlayer(String id) {
+        Player p = findPlayer(id);
+        if (lineups.existsByPlayer(p) || events.existsByPlayerOrOtherPlayer(p, p)) {
+            throw new ConflictException("Ο παίκτης υπάρχει σε συνθέσεις ή γεγονότα αγώνων· κάν' τον ανενεργό αντί να τον σβήσεις");
+        }
+        players.delete(p);
+    }
+
+    private Player findPlayer(String id) {
+        return players.findById(id).orElseThrow(() -> new NotFoundException("Ο παίκτης " + id + " δεν βρέθηκε"));
+    }
+}

@@ -1,0 +1,12 @@
+target/
+data/
+*.iml
+.idea/
+
+# Βάση H2 τοπικά, logs, μυστικά, macOS
+*.mv.db
+*.trace.db
+*.log
+.env
+.env.*
+.DS_Store
