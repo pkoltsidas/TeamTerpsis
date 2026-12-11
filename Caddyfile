@@ -1,0 +1,16 @@
+# Το DOMAIN έρχεται από το .env. Ο Caddy βγάζει μόνος του πιστοποιητικό HTTPS (Let's Encrypt).
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API → backend
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# Angular: κάθε άλλη διαδρομή πηγαίνει στο index.html (π.χ. /matches/MA123…)
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

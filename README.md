@@ -17,3 +17,7 @@
 ```
 
 Φέρνει τα νέα commits και των δύο εδώ (στους φακέλους `backend/` και `frontend/`) και κάνει push στο GitHub.
+
+## Ανέβασμα σε server
+
+Δες το `DEPLOY.md` (Oracle Cloud, Docker).

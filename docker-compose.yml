@@ -1,0 +1,55 @@
+# Όλη η εφαρμογή σε έναν server: βάση, backend, frontend (Caddy).
+# Ξεκίνημα / ενημέρωση:  docker compose up -d --build
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: teamapp
+      POSTGRES_USER: teamapp
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Συμπλήρωσε DB_PASSWORD στο .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U teamapp -d teamapp"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/teamapp
+      DB_USER: teamapp
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Συμπλήρωσε JWT_SECRET στο .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Συμπλήρωσε ADMIN_EMAIL στο .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Συμπλήρωσε ADMIN_PASSWORD στο .env}
+      ADMIN_NAME: ${ADMIN_NAME:-admin}
+      CORS_ORIGINS: https://${DOMAIN}
+      MATCH_MINUTES: ${MATCH_MINUTES:-90}
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Συμπλήρωσε DOMAIN στο .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
