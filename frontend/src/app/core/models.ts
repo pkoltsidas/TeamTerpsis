@@ -64,6 +64,14 @@ export interface Match {
   outcome: Outcome | null;
 }
 
+/** Μία αγωνιστική με τους αγώνες της (finished = πόσοι έχουν σκορ). */
+export interface Round {
+  round: number;
+  finished: number;
+  total: number;
+  matches: Match[];
+}
+
 export type MatchEventType = 'GOAL' | 'PENALTY_GOAL' | 'OWN_GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'SUBSTITUTION';
 
 export const EVENT_TYPES: { value: MatchEventType; label: string }[] = [
@@ -193,6 +201,27 @@ export interface PlayerStats {
   assists: number;
   yellowCards: number;
   redCards: number;
+}
+
+/** Γκολ της ομάδας: σύνολα από τα σκορ, ημίχρονα από τα γεγονότα (Α' = έως και 45'). */
+export interface TeamGoalStats {
+  matches: number;
+  minutesPlayed: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  /** Κάθε πόσα λεπτά σκοράρουμε· null χωρίς γκολ. */
+  minutesPerGoal: number | null;
+  minutesPerGoalConceded: number | null;
+  goalsForFirstHalf: number;
+  goalsForSecondHalf: number;
+  goalsAgainstFirstHalf: number;
+  goalsAgainstSecondHalf: number;
+}
+
+export interface StatsOverview {
+  team: TeamGoalStats;
+  /** Οι πρώτοι 5 σε κάθε κατηγορία (μόνο όσοι έχουν τιμή > 0). */
+  leaders: { minutes: PlayerStats[]; goals: PlayerStats[]; cards: PlayerStats[] };
 }
 
 export interface PlayerMatchLine {

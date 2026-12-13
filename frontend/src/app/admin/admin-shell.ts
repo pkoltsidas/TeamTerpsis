@@ -32,7 +32,6 @@ import { UserMenu } from '../shared/user-menu';
 export class AdminShell {
   protected readonly tabs = [
     { path: 'results', label: 'Αποτελέσματα' },
-    { path: 'details', label: 'Λεπτομέρειες αγώνα' },
     { path: 'announcements', label: 'Ανακοινώσεις' },
     { path: 'matches', label: 'Αγώνες' },
     { path: 'teams', label: 'Ομάδες' },

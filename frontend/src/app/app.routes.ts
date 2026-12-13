@@ -31,8 +31,9 @@ export const routes: Routes = [
     loadComponent: () => import('./admin/admin-shell').then((m) => m.AdminShell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'results' },
-      { path: 'results', title: 'Admin · Αποτελέσματα', loadComponent: () => import('./admin/admin-results').then((m) => m.AdminResults) },
-      { path: 'details', title: 'Admin · Λεπτομέρειες αγώνα', loadComponent: () => import('./admin/admin-match-details').then((m) => m.AdminMatchDetails) },
+      { path: 'results', title: 'Admin · Αποτελέσματα & αγώνες', loadComponent: () => import('./admin/admin-results').then((m) => m.AdminResults) },
+      // Οι λεπτομέρειες αγώνα είναι πλέον μέσα στα «Αποτελέσματα» (κρατάει το ?match=).
+      { path: 'details', redirectTo: 'results' },
       { path: 'about', title: 'Admin · Η Ομάδα', loadComponent: () => import('./admin/admin-about').then((m) => m.AdminAbout) },
       { path: 'announcements', title: 'Admin · Ανακοινώσεις', loadComponent: () => import('./admin/admin-announcements').then((m) => m.AdminAnnouncements) },
       { path: 'matches', title: 'Admin · Αγώνες', loadComponent: () => import('./admin/admin-matches').then((m) => m.AdminMatches) },

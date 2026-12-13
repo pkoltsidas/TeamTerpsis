@@ -2,10 +2,9 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
 import { Observable, map } from 'rxjs';
 import { AdminApi, URLS } from '../core/api.service';
-import { errorMessage, shortDate } from '../core/format';
+import { errorMessage } from '../core/format';
 import { EVENT_TYPES, EventRequest, GOAL_TYPES, Match, MatchDetails, MatchEventType, Player } from '../core/models';
 
 type Slot = 'starter' | 'bench' | 'none';
@@ -19,22 +18,6 @@ const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
   selector: 'app-admin-match-details',
   imports: [ReactiveFormsModule],
   template: `
-    <div class="card form">
-      <div class="field">
-        <label for="dm">Αγώνας</label>
-        <select id="dm" class="input" (change)="pick($event)">
-          @for (m of matchList(); track m.id) {
-            <option [value]="m.id" [selected]="m.id === matchId()">{{ label(m) }}</option>
-          } @empty {
-            <option disabled>Δεν υπάρχουν αγώνες της ομάδας μας</option>
-          }
-        </select>
-      </div>
-    </div>
-
-    @if (error()) { <p class="error-box" role="alert">{{ error() }}</p> }
-    @if (done()) { <p class="success-box" role="status">{{ done() }}</p> }
-
     @if (details.value(); as d) {
       @let m = d.match;
       @if (!(m.homeTeam.ourTeam || m.awayTeam.ourTeam)) {
@@ -43,7 +26,7 @@ const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
 
       <!-- ---------- Γεγονότα ---------- -->
       <form class="card form" [formGroup]="form" (ngSubmit)="addEvent(m)">
-        <h2>Νέο γεγονός</h2>
+        <h2>Γκολ, κάρτες, αλλαγές</h2>
         @if (goalMismatch(); as warn) {
           <p class="warn" role="status">{{ warn }}</p>
         }
@@ -94,7 +77,12 @@ const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
           </div>
         }
 
-        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || busy()">Προσθήκη</button>
+        @if (goalBlocked(); as blocked) { <p class="field-error" role="alert">{{ blocked }}</p> }
+        @if (where() === 'event') {
+          @if (error()) { <p class="error-box" role="alert">{{ error() }}</p> }
+          @if (done()) { <p class="success-box" role="status">{{ done() }}</p> }
+        }
+        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || busy() || !!goalBlocked()">Προσθήκη</button>
       </form>
 
       <h2>Γεγονότα αγώνα</h2>
@@ -152,6 +140,10 @@ const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
             <p class="muted">Πρόσθεσε πρώτα παίκτες στο «Ρόστερ».</p>
           }
           @if (lineupProblem(); as problem) { <p class="field-error" role="alert">{{ problem }}</p> }
+          @if (where() === 'lineup') {
+            @if (error()) { <p class="error-box" role="alert">{{ error() }}</p> }
+            @if (done()) { <p class="success-box" role="status">{{ done() }}</p> }
+          }
           <button class="btn btn-primary" type="button" (click)="saveLineup(m)" [disabled]="busy() || !!lineupProblem()">Αποθήκευση σύνθεσης</button>
         </section>
       }
@@ -176,33 +168,19 @@ const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
 })
 export class AdminMatchDetails {
   private readonly api = inject(AdminApi);
-  private readonly router = inject(Router);
 
-  /** Από το URL: /admin/details?match=12 */
-  readonly match = input<string>();
+  /** Ο αγώνας (της ομάδας μας) που επιλέχθηκε στη σελίδα «Αποτελέσματα». */
+  readonly matchId = input.required<string>();
 
-  protected readonly matches = httpResource<Match[]>(() => URLS.matches('all'));
   protected readonly players = httpResource<Player[]>(() => URLS.adminPlayers);
-
-  /** Μόνο οι δικοί μας αγώνες, από τον πιο πρόσφατο. */
-  protected readonly matchList = computed(() =>
-    (this.matches.value() ?? [])
-      .filter((m) => m.homeTeam.ourTeam || m.awayTeam.ourTeam)
-      .sort((a, b) => b.kickoff.localeCompare(a.kickoff)),
-  );
-
-  protected readonly matchId = computed(() => {
-    const fromUrl = this.match();
-    if (fromUrl) return fromUrl;
-    const list = this.matchList();
-    return (list.find((m) => m.status === 'FINISHED') ?? list[0])?.id ?? '';
-  });
 
   protected readonly details = httpResource<MatchDetails>(() => (this.matchId() ? URLS.match(this.matchId()) : undefined));
 
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly done = signal('');
+  /** Σε ποιο κομμάτι δείχνονται τα μηνύματα της τελευταίας ενέργειας. */
+  protected readonly where = signal<'event' | 'lineup'>('event');
 
   // ---------- Φόρμα γεγονότος ----------
 
@@ -250,15 +228,35 @@ export class AdminMatchDetails {
     return inLineup.size ? all.filter((p) => inLineup.has(p.id)) : all.filter((p) => p.active);
   });
 
-  /** Προειδοποίηση αν τα γκολ που περάστηκαν δεν ταιριάζουν με το σκορ. */
-  protected readonly goalMismatch = computed(() => {
-    const d = this.details.value();
-    if (!d || d.match.status !== 'FINISHED') return '';
-    const goals = d.events.filter((e) => GOAL_TYPES.includes(e.type));
+  /** Γκολ που έχουν περαστεί ανά ομάδα. */
+  private readonly goalCount = computed(() => {
+    const goals = (this.details.value()?.events ?? []).filter((e) => GOAL_TYPES.includes(e.type));
     const home = goals.filter((e) => e.homeTeam).length;
-    const away = goals.length - home;
-    if (home === d.match.homeScore && away === d.match.awayScore) return '';
-    return `Τα γκολ που έχουν περαστεί (${home} – ${away}) δεν ταιριάζουν ακόμα με το σκορ (${d.match.homeScore} – ${d.match.awayScore}).`;
+    return { home, away: goals.length - home };
+  });
+
+  /** Υπενθύμιση αν λείπουν ακόμα γκολ σε σχέση με το σκορ. */
+  protected readonly goalMismatch = computed(() => {
+    const m = this.details.value()?.match;
+    if (!m || m.status !== 'FINISHED') return '';
+    const { home, away } = this.goalCount();
+    if (home === m.homeScore && away === m.awayScore) return '';
+    return `Τα γκολ που έχουν περαστεί (${home} – ${away}) δεν ταιριάζουν ακόμα με το σκορ (${m.homeScore} – ${m.awayScore}).`;
+  });
+
+  /** Γκολ που δεν χωράει στο σκορ: δεν επιτρέπεται (το ίδιο ελέγχει και ο server). */
+  protected readonly goalBlocked = computed(() => {
+    const m = this.details.value()?.match;
+    if (!m || !GOAL_TYPES.includes(this.v().type)) return '';
+    if (m.status !== 'FINISHED') return 'Πέρασε πρώτα το τελικό σκορ του αγώνα: τα γκολ ελέγχονται με βάση αυτό.';
+    const home = this.v().side === 'home';
+    const team = home ? m.homeTeam : m.awayTeam;
+    const score = (home ? m.homeScore : m.awayScore) ?? 0;
+    const recorded = home ? this.goalCount().home : this.goalCount().away;
+    if (recorded < score) return '';
+    const line = `${m.homeTeam.name} ${m.homeScore} – ${m.awayScore} ${m.awayTeam.name}`;
+    const already = score === 0 ? `η ομάδα ${team.name} δεν σκόραρε` : `για την ομάδα ${team.name} έχουν ήδη καταχωριστεί όλα τα γκολ της (${score})`;
+    return `Το σκορ του αγώνα ήταν ${line}: ${already}. Αν το σκορ είναι λάθος, διόρθωσέ το πρώτα.`;
   });
 
   // ---------- Σύνθεση ----------
@@ -307,19 +305,11 @@ export class AdminMatchDetails {
     return '';
   });
 
-  protected readonly shortDate = shortDate;
-
-  protected pick(event: Event): void {
-    const id = (event.target as HTMLSelectElement).value;
-    this.done.set('');
+  /** Ξαναφόρτωση μετά από αλλαγή σκορ στη σελίδα που το περιέχει. */
+  reload(): void {
     this.error.set('');
-    this.router.navigate([], { queryParams: { match: id }, replaceUrl: true });
-  }
-
-  protected label(m: Match): string {
-    const score = m.status === 'FINISHED' ? ` ${m.homeScore}–${m.awayScore}` : '';
-    const round = m.round ? `${m.round}η · ` : '';
-    return `${round}${m.homeTeam.name} – ${m.awayTeam.name}${score} (${shortDate(m.kickoff)})`;
+    this.done.set('');
+    this.details.reload();
   }
 
   protected playerLabel(p: Player): string {
@@ -379,14 +369,14 @@ export class AdminMatchDetails {
       otherPlayerId: fromRoster && hasSecond ? f.otherPlayerId : null,
       otherPlayerName: !fromRoster && hasSecond ? f.otherPlayerName.trim() || null : null,
     };
-    this.run(this.api.addEvent(m.id, body), `Προστέθηκε: ${f.minute}' ${EVENT_TYPES.find((t) => t.value === f.type)?.label}`, () =>
+    this.run(this.api.addEvent(m.id, body), `Προστέθηκε: ${f.minute}' ${EVENT_TYPES.find((t) => t.value === f.type)?.label}`, 'event', () =>
       this.form.patchValue({ playerId: null, playerName: '', otherPlayerId: null, otherPlayerName: '' }),
     );
   }
 
   protected removeEvent(m: Match, eventId: string): void {
     if (!confirm('Διαγραφή αυτού του γεγονότος;')) return;
-    this.run(this.api.deleteEvent(m.id, eventId), 'Το γεγονός διαγράφηκε.');
+    this.run(this.api.deleteEvent(m.id, eventId), 'Το γεγονός διαγράφηκε.', 'event');
   }
 
   protected saveLineup(m: Match): void {
@@ -395,10 +385,11 @@ export class AdminMatchDetails {
     const toSlot = ([playerId, p]: [string, Pick]) => ({ playerId, number: p.number! });
     const starters = entries.filter(([, p]) => p.slot === 'starter').map(toSlot);
     const bench = entries.filter(([, p]) => p.slot === 'bench').map(toSlot);
-    this.run(this.api.saveLineup(m.id, starters, bench), 'Η σύνθεση αποθηκεύτηκε.');
+    this.run(this.api.saveLineup(m.id, starters, bench), 'Η σύνθεση αποθηκεύτηκε.', 'lineup');
   }
 
-  private run(call: Observable<MatchDetails>, message: string, after?: () => void): void {
+  private run(call: Observable<MatchDetails>, message: string, where: 'event' | 'lineup', after?: () => void): void {
+    this.where.set(where);
     this.busy.set(true);
     this.error.set('');
     this.done.set('');
