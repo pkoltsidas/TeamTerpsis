@@ -23,7 +23,7 @@ interface Note { ok: boolean; text: string; }
   template: `
     @if (rounds.value(); as list) {
       @if (list.length === 0) {
-        <p class="empty">Δεν υπάρχουν αγώνες. Πρόσθεσε αγώνες στην καρτέλα «Αγώνες».</p>
+        <p class="empty">Δεν υπάρχουν αγώνες. Πρόσθεσε αγώνες στην καρτέλα «Προσθήκη αγώνα».</p>
       } @else {
         <nav class="rounds" aria-label="Αγωνιστικές">
           @for (r of list; track r.round) {
@@ -49,6 +49,7 @@ interface Note { ok: boolean; text: string; }
           @for (m of r.matches; track m.id) {
             @let d = draft(m);
             @let note = notes()[m.id];
+            @let locked = m.status === 'FINISHED' && !isFixing(m);
             <article class="card match" [class.ours]="isOurs(m)" [class.done]="m.status === 'FINISHED'">
               <div class="meta muted small">
                 <span>{{ shortDate(m.kickoff) }} · {{ time(m.kickoff) }}@if (m.venue) { · {{ m.venue }} }</span>
@@ -62,11 +63,11 @@ interface Note { ok: boolean; text: string; }
               <form class="score-row" (submit)="$event.preventDefault(); save(m)">
                 <label class="team home" [for]="'h-' + m.id">{{ m.homeTeam.name }}</label>
                 <input class="input score" [id]="'h-' + m.id" type="number" min="0" inputmode="numeric"
-                       [value]="d.home ?? ''" (input)="setDraft(m, 'home', $event)"
+                       [value]="d.home ?? ''" (input)="setDraft(m, 'home', $event)" [readOnly]="locked" [class.locked]="locked"
                        [attr.aria-label]="'Γκολ ' + m.homeTeam.name" />
                 <span class="dash" aria-hidden="true">–</span>
                 <input class="input score" [id]="'a-' + m.id" type="number" min="0" inputmode="numeric"
-                       [value]="d.away ?? ''" (input)="setDraft(m, 'away', $event)"
+                       [value]="d.away ?? ''" (input)="setDraft(m, 'away', $event)" [readOnly]="locked" [class.locked]="locked"
                        [attr.aria-label]="'Γκολ ' + m.awayTeam.name" />
                 <label class="team away" [for]="'a-' + m.id">{{ m.awayTeam.name }}</label>
               </form>
@@ -76,10 +77,15 @@ interface Note { ok: boolean; text: string; }
               }
 
               <div class="actions">
-                <button class="btn btn-small btn-primary" type="button" (click)="save(m)" [disabled]="!canSave(m) || busy() === m.id">
-                  {{ m.status === 'FINISHED' ? 'Διόρθωση σκορ' : 'Αποθήκευση' }}
-                </button>
-                @if (m.status === 'FINISHED') {
+                @if (locked) {
+                  <button class="btn btn-small btn-primary" type="button" (click)="startFix(m)" [disabled]="busy() === m.id">Διόρθωση σκορ</button>
+                } @else if (m.status === 'FINISHED') {
+                  <button class="btn btn-small btn-primary" type="button" (click)="save(m)" [disabled]="!canSave(m) || busy() === m.id">Αποθήκευση διόρθωσης</button>
+                  <button class="btn btn-small btn-ghost" type="button" (click)="cancelFix(m)" [disabled]="busy() === m.id">Άκυρο</button>
+                } @else {
+                  <button class="btn btn-small btn-primary" type="button" (click)="save(m)" [disabled]="!canSave(m) || busy() === m.id">Αποθήκευση</button>
+                }
+                @if (locked) {
                   <button class="btn btn-small btn-ghost" type="button" (click)="undo(m)" [disabled]="busy() === m.id">Ακύρωση αποτελέσματος</button>
                 } @else if (m.status !== 'POSTPONED') {
                   <button class="btn btn-small btn-ghost" type="button" (click)="postpone(m)" [disabled]="busy() === m.id">Αναβολή</button>
@@ -129,6 +135,7 @@ interface Note { ok: boolean; text: string; }
     .team { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .team.home { text-align: right; }
     .score { min-height: 48px; text-align: center; font-size: 22px; font-weight: 800; padding: 0 4px; }
+    .score.locked { background: var(--line); cursor: default; }
     .dash { font-size: 20px; font-weight: 800; color: var(--muted); }
     .actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .details { margin: -4px 0 16px; padding-left: 12px; border-left: 4px solid var(--line); }
@@ -150,6 +157,8 @@ export class AdminResults {
   protected readonly busy = signal<string | null>(null);
   protected readonly drafts = signal<Record<string, Draft>>({});
   protected readonly notes = signal<Record<string, Note>>({});
+  /** Αγώνες με αποτέλεσμα που ο admin έχει ανοίξει για διόρθωση σκορ. */
+  protected readonly fixing = signal<ReadonlySet<string>>(new Set());
 
   /** Η αγωνιστική του URL· αλλιώς η πρώτη με αγώνες χωρίς σκορ· αλλιώς η τελευταία. */
   protected readonly current = computed(() => {
@@ -174,6 +183,31 @@ export class AdminResults {
 
   protected isOurs(m: Match): boolean {
     return m.homeTeam.ourTeam || m.awayTeam.ourTeam;
+  }
+
+  protected isFixing(m: Match): boolean {
+    return this.fixing().has(m.id);
+  }
+
+  /** Ξεκλειδώνει το σκορ ενός αγώνα με αποτέλεσμα για διόρθωση. */
+  protected startFix(m: Match): void {
+    this.fixing.update((s) => new Set(s).add(m.id));
+    this.clearNote(m.id);
+    queueMicrotask(() => (document.getElementById('h-' + m.id) as HTMLInputElement | null)?.select());
+  }
+
+  /** Ακυρώνει τη διόρθωση: το σκορ γυρίζει στο καταχωρισμένο. */
+  protected cancelFix(m: Match): void {
+    this.endFix(m.id);
+    this.drafts.update(({ [m.id]: _, ...rest }) => rest);
+  }
+
+  private endFix(id: string): void {
+    this.fixing.update((s) => {
+      const next = new Set(s);
+      next.delete(id);
+      return next;
+    });
   }
 
   protected draft(m: Match): Draft {
@@ -211,6 +245,7 @@ export class AdminResults {
     if (!this.canSave(m)) return;
     const d = this.draft(m);
     const fixing = m.status === 'FINISHED';
+    if (fixing && !this.isFixing(m)) return;
     this.run(m, this.api.recordResult(m.id, d.home!, d.away!),
       `${fixing ? 'Διορθώθηκε' : 'Αποθηκεύτηκε'}: ${m.homeTeam.name} ${d.home} – ${d.away} ${m.awayTeam.name}`);
   }
@@ -231,6 +266,7 @@ export class AdminResults {
     call.subscribe({
       next: () => {
         this.busy.set(null);
+        this.endFix(m.id);
         this.drafts.update(({ [m.id]: _, ...rest }) => rest);
         this.notes.update((all) => ({ ...all, [m.id]: { ok: true, text: message } }));
         this.rounds.reload();

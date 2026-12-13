@@ -33,7 +33,7 @@ export class AdminShell {
   protected readonly tabs = [
     { path: 'results', label: 'Αποτελέσματα' },
     { path: 'announcements', label: 'Ανακοινώσεις' },
-    { path: 'matches', label: 'Αγώνες' },
+    { path: 'matches', label: 'Προσθήκη αγώνα' },
     { path: 'teams', label: 'Ομάδες' },
     { path: 'players', label: 'Ρόστερ' },
     { path: 'staff', label: 'Επιτελείο' },

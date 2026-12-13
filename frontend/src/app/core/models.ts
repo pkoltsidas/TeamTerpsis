@@ -65,6 +65,13 @@ export interface Match {
 }
 
 /** Μία αγωνιστική με τους αγώνες της (finished = πόσοι έχουν σκορ). */
+/** Μία αγωνιστική χωρίς τους αγώνες της. */
+export interface RoundSummary {
+  round: number;
+  finished: number;
+  total: number;
+}
+
 export interface Round {
   round: number;
   finished: number;

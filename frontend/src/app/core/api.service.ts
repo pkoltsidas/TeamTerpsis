@@ -38,6 +38,8 @@ export const URLS = {
   about: `${API_BASE}/about`,
   adminPlayers: `${API_BASE}/admin/players`,
   adminRounds: `${API_BASE}/admin/rounds`,
+  adminRoundSummary: `${API_BASE}/admin/rounds/summary`,
+  adminRound: (round: number) => `${API_BASE}/admin/rounds/${round}`,
   staff: `${API_BASE}/staff`,
   adminStaff: `${API_BASE}/admin/staff`,
   adminUsers: `${API_BASE}/admin/users`,
