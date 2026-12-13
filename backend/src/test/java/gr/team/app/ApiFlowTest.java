@@ -211,6 +211,31 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.events[2].otherPlayerName").value("Γιώργος Κ."))
                 .andExpect(jsonPath("$.starters.length()").value(2));
 
+        // Γκολ πέρα από το σκορ (2–1, ο αντίπαλος έχει ήδη το 1 γκολ του): 400 με το σκορ στο μήνυμα
+        mvc.perform(post("/api/admin/matches/" + match + "/events").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type":"GOAL","minute":80,"teamId":"%s","playerName":"Κάποιος"}""".formatted(them)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Το σκορ του αγώνα ήταν Εμείς 2 – 1 Ομάδα Β")));
+        // Διόρθωση σκορ κάτω από τα καταχωρισμένα γκολ: 400 · σε 3–1: ΟΚ, και ξανά πίσω σε 2–1
+        mvc.perform(put("/api/admin/matches/" + match + "/result").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"homeScore":2,"awayScore":0}"""))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/admin/matches/" + match + "/result").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"homeScore":3,"awayScore":1}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.homeScore").value(3));
+        mvc.perform(put("/api/admin/matches/" + match + "/result").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"homeScore":2,"awayScore":1}"""))
+                .andExpect(status().isOk());
+
         // Παίκτης με συμμετοχή δεν σβήνεται: 409
         mvc.perform(delete("/api/admin/players/" + fw).header("Authorization", admin))
                 .andExpect(status().isConflict());

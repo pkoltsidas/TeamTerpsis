@@ -61,9 +61,14 @@ public class Match {
         this.round = round;
     }
 
-    /** Ο admin περνάει το τελικό σκορ: ο αγώνας μετράει πλέον στη βαθμολογία. */
+    /**
+     * Ο admin περνάει (ή διορθώνει) το τελικό σκορ: ο αγώνας μετράει πλέον στη βαθμολογία.
+     * Τα γκολ που έχουν ήδη καταχωριστεί δεν μπορεί να είναι περισσότερα από το νέο σκορ.
+     */
     public void recordResult(int home, int away) {
         if (home < 0 || away < 0) throw new IllegalArgumentException("Το σκορ δεν μπορεί να είναι αρνητικό");
+        checkGoalsFit(homeTeam, home);
+        checkGoalsFit(awayTeam, away);
         this.homeScore = home;
         this.awayScore = away;
         this.status = MatchStatus.FINISHED;
@@ -75,6 +80,31 @@ public class Match {
         this.homeScore = null;
         this.awayScore = null;
         this.status = newStatus;
+    }
+
+    /** Πόσα γκολ (γκολ, πέναλτι, αυτογκόλ υπέρ) έχουν καταχωριστεί για την ομάδα. */
+    public int goalsRecordedFor(Team team) {
+        return (int) events.stream()
+                .filter(e -> e.getType().isGoal() && e.getTeam().getId().equals(team.getId()))
+                .count();
+    }
+
+    /** Το τελικό σκορ της ομάδας (null αν δεν έχει περαστεί αποτέλεσμα). */
+    public Integer scoreOf(Team team) {
+        return homeTeam.getId().equals(team.getId()) ? homeScore : awayScore;
+    }
+
+    /** π.χ. «Τερψιθέα 2 – 1 Αντίπαλος» */
+    public String scoreLine() {
+        return homeTeam.getName() + " " + homeScore + " – " + awayScore + " " + awayTeam.getName();
+    }
+
+    private void checkGoalsFit(Team team, int score) {
+        int recorded = goalsRecordedFor(team);
+        if (recorded > score) {
+            throw new IllegalArgumentException("Για την ομάδα " + team.getName() + " έχουν ήδη καταχωριστεί " + recorded
+                    + " γκολ, ενώ το σκορ που δίνεις είναι " + score + ". Σβήσε πρώτα τα γκολ που περισσεύουν ή διόρθωσε το σκορ.");
+        }
     }
 
     public boolean involvesOurTeam() {

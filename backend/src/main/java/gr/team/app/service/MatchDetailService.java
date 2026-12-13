@@ -72,6 +72,7 @@ public class MatchDetailService {
             }
             default -> { } // γκολ: ο σκόρερ μπορεί να είναι άγνωστος, η ασίστ προαιρετική
         }
+        if (req.type().isGoal()) checkGoalFitsScore(m, team);
 
         m.getEvents().add(e);
         m.getEvents().sort(Comparator.comparingInt(MatchEvent::getMinute));
@@ -113,6 +114,22 @@ public class MatchDetailService {
     }
 
     // ---------- Βοηθητικά ----------
+
+    /** Τα γκολ ελέγχονται με το τελικό σκορ: δεν μπαίνει γκολ που το ξεπερνά. */
+    private static void checkGoalFitsScore(Match m, Team team) {
+        if (m.getStatus() != MatchStatus.FINISHED) {
+            throw new IllegalArgumentException("Πέρασε πρώτα το τελικό σκορ του αγώνα: τα γκολ ελέγχονται με βάση αυτό");
+        }
+        int score = m.scoreOf(team);
+        int recorded = m.goalsRecordedFor(team);
+        if (recorded >= score) {
+            String already = score == 0
+                    ? "η ομάδα " + team.getName() + " δεν σκόραρε"
+                    : "για την ομάδα " + team.getName() + " έχουν ήδη καταχωριστεί όλα τα γκολ της (" + score + ")";
+            throw new IllegalArgumentException("Το σκορ του αγώνα ήταν " + m.scoreLine() + ": " + already
+                    + ". Αν το σκορ είναι λάθος, διόρθωσέ το πρώτα.");
+        }
+    }
 
     private MatchDetails toDetails(Match m) {
         List<LineupEntry> sorted = m.getLineup().stream().sorted(LINEUP_ORDER).toList();
