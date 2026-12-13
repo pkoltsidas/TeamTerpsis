@@ -46,6 +46,9 @@ public final class LeagueDtos {
     /** Μία αγωνιστική με όλους τους αγώνες της· finished = πόσοι έχουν ήδη σκορ. */
     public record RoundResponse(int round, int finished, int total, java.util.List<MatchResponse> matches) { }
 
+    /** Μία αγωνιστική χωρίς τους αγώνες της: για τη λίστα αγωνιστικών. */
+    public record RoundSummary(int round, int finished, int total) { }
+
     public enum Outcome { WIN, DRAW, LOSS }
 
     public record MatchResponse(

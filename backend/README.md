@@ -71,7 +71,10 @@ mvn clean package && java -jar target/team-app-0.1.0.jar
 | POST / PUT / DELETE | `/api/admin/announcements[/{id}]` | `{title, body, imageUrl?, pinned}` |
 | POST / PUT / DELETE | `/api/admin/teams[/{id}]` | `{name, logoUrl?, ourTeam}` |
 | POST / PUT / DELETE | `/api/admin/matches[/{id}]` | `{homeTeamId, awayTeamId, kickoff: "2026-12-14T15:00:00", venue?, round?}` |
-| PUT | `/api/admin/matches/{id}/result` | `{homeScore, awayScore}`: ενημερώνει αυτόματα τη βαθμολογία |
+| GET | `/api/admin/rounds` | όλες οι αγωνιστικές με τους αγώνες τους |
+| GET | `/api/admin/rounds/summary` | μόνο οι αγωνιστικές: `[{round, finished, total}]` |
+| GET | `/api/admin/rounds/{round}` | οι αγώνες μίας αγωνιστικής: `{round, finished, total, matches}` |
+| PUT | `/api/admin/matches/{id}/result` | `{homeScore, awayScore}`: καταχώριση ή διόρθωση σκορ· ενημερώνει αυτόματα τη βαθμολογία |
 | PUT | `/api/admin/matches/{id}/status` | `{status: "POSTPONED" \| "SCHEDULED"}`: αναβολή ή ακύρωση σκορ |
 | POST | `/api/admin/matches/{id}/events` | `{type, minute, teamId, playerId?, playerName?, otherPlayerId?, otherPlayerName?}` |
 | DELETE | `/api/admin/matches/{id}/events/{eventId}` | |

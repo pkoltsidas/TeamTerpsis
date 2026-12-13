@@ -4,6 +4,7 @@ import gr.team.app.dto.LeagueDtos.MatchRequest;
 import gr.team.app.dto.LeagueDtos.MatchResponse;
 import gr.team.app.dto.LeagueDtos.ResultRequest;
 import gr.team.app.dto.LeagueDtos.RoundResponse;
+import gr.team.app.dto.LeagueDtos.RoundSummary;
 import gr.team.app.dto.LeagueDtos.TeamRequest;
 import gr.team.app.dto.LeagueDtos.TeamResponse;
 import gr.team.app.dto.StandingRow;
@@ -84,6 +85,20 @@ public class LeagueService {
                         e.getValue().size(),
                         e.getValue().stream().map(MatchResponse::from).toList()))
                 .toList();
+    }
+
+    /** Μόνο οι αριθμοί των αγωνιστικών και πόσοι αγώνες έχουν σκορ (χωρίς τους αγώνες). */
+    public List<RoundSummary> roundSummaries() {
+        return matches.countByRound(MatchStatus.FINISHED).stream()
+                .map(r -> new RoundSummary(((Number) r[0]).intValue(), ((Number) r[2]).intValue(), ((Number) r[1]).intValue()))
+                .toList();
+    }
+
+    /** Οι αγώνες μίας αγωνιστικής (κενή λίστα αν δεν έχει ακόμα αγώνες). */
+    public RoundResponse round(int round) {
+        List<Match> list = matches.findByRoundOrderByKickoffAsc(round);
+        int finished = (int) list.stream().filter(m -> m.getStatus() == MatchStatus.FINISHED).count();
+        return new RoundResponse(round, finished, list.size(), list.stream().map(MatchResponse::from).toList());
     }
 
     // ---------- Ομάδες ----------

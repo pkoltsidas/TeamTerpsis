@@ -21,6 +21,18 @@ public interface MatchRepository extends JpaRepository<Match, String> {
     /** Όμιλος: ολοκληρωμένοι αγώνες, από τον πιο πρόσφατο. */
     List<Match> findByStatusOrderByKickoffDesc(MatchStatus status);
 
+    /** Οι αγώνες μιας αγωνιστικής, κατά ώρα έναρξης. */
+    List<Match> findByRoundOrderByKickoffAsc(Integer round);
+
+    /** Ανά αγωνιστική: [αγωνιστική, σύνολο αγώνων, αγώνες με σκορ], χωρίς να φορτώνονται οι αγώνες. */
+    @Query("""
+            select m.round, count(m), sum(case when m.status = :finished then 1 else 0 end)
+            from Match m
+            group by m.round
+            order by m.round
+            """)
+    List<Object[]> countByRound(@Param("finished") MatchStatus finished);
+
     boolean existsByHomeTeamOrAwayTeam(Team homeTeam, Team awayTeam);
 
     /** Οι δικοί μας αγώνες που δεν έχουν ολοκληρωθεί, από τον πιο κοντινό. */

@@ -4,6 +4,7 @@ import gr.team.app.dto.LeagueDtos.MatchRequest;
 import gr.team.app.dto.LeagueDtos.MatchResponse;
 import gr.team.app.dto.LeagueDtos.ResultRequest;
 import gr.team.app.dto.LeagueDtos.RoundResponse;
+import gr.team.app.dto.LeagueDtos.RoundSummary;
 import gr.team.app.dto.LeagueDtos.StatusRequest;
 import gr.team.app.dto.LeagueDtos.TeamRequest;
 import gr.team.app.dto.LeagueDtos.TeamResponse;
@@ -50,6 +51,18 @@ public class AdminLeagueController {
     @GetMapping("/rounds")
     public List<RoundResponse> rounds() {
         return league.rounds();
+    }
+
+    /** Μόνο η λίστα των αγωνιστικών (αριθμός, σύνολο, με σκορ), χωρίς αγώνες. */
+    @GetMapping("/rounds/summary")
+    public List<RoundSummary> roundSummaries() {
+        return league.roundSummaries();
+    }
+
+    /** Οι αγώνες μίας αγωνιστικής. */
+    @GetMapping("/rounds/{round}")
+    public RoundResponse round(@PathVariable int round) {
+        return league.round(round);
     }
 
     @PostMapping("/matches")

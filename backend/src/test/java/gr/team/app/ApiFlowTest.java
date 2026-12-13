@@ -158,6 +158,20 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$[0].matches[0].id").value(match));
         mvc.perform(get("/api/admin/rounds").header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/rounds/summary").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].round").value(9))
+                .andExpect(jsonPath("$[0].total").value(1))
+                .andExpect(jsonPath("$[0].finished").value(1))
+                .andExpect(jsonPath("$[0].matches").doesNotExist());
+        mvc.perform(get("/api/admin/rounds/9").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.round").value(9))
+                .andExpect(jsonPath("$.matches[0].id").value(match));
+        mvc.perform(get("/api/admin/rounds/30").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.matches.length()").value(0));
 
         // Αγώνας χωρίς τη δική μας ομάδα: ούτε γεγονότα ούτε σύνθεση
         String third = id(mvc.perform(post("/api/admin/teams").header("Authorization", admin)
