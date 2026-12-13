@@ -3,6 +3,7 @@ package gr.team.app.web.admin;
 import gr.team.app.dto.LeagueDtos.MatchRequest;
 import gr.team.app.dto.LeagueDtos.MatchResponse;
 import gr.team.app.dto.LeagueDtos.ResultRequest;
+import gr.team.app.dto.LeagueDtos.RoundResponse;
 import gr.team.app.dto.LeagueDtos.StatusRequest;
 import gr.team.app.dto.LeagueDtos.TeamRequest;
 import gr.team.app.dto.LeagueDtos.TeamResponse;
@@ -10,6 +11,8 @@ import gr.team.app.service.LeagueService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /** Ομάδες της κατηγορίας, πρόγραμμα αγώνων και αποτελέσματα. */
 @RestController
@@ -42,6 +45,12 @@ public class AdminLeagueController {
     }
 
     // ---------- Αγώνες ----------
+
+    /** Όλοι οι αγώνες ανά αγωνιστική, για την καταχώριση αποτελεσμάτων. */
+    @GetMapping("/rounds")
+    public List<RoundResponse> rounds() {
+        return league.rounds();
+    }
 
     @PostMapping("/matches")
     @ResponseStatus(HttpStatus.CREATED)

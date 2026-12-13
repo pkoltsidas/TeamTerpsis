@@ -3,6 +3,7 @@ package gr.team.app.service;
 import gr.team.app.dto.LeagueDtos.MatchRequest;
 import gr.team.app.dto.LeagueDtos.MatchResponse;
 import gr.team.app.dto.LeagueDtos.ResultRequest;
+import gr.team.app.dto.LeagueDtos.RoundResponse;
 import gr.team.app.dto.LeagueDtos.TeamRequest;
 import gr.team.app.dto.LeagueDtos.TeamResponse;
 import gr.team.app.dto.StandingRow;
@@ -16,8 +17,11 @@ import gr.team.app.repository.TeamRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /** Ομάδες, αγώνες, αποτελέσματα και βαθμολογία. */
 @Service
@@ -66,6 +70,20 @@ public class LeagueService {
 
     public List<MatchResponse> allMatches() {
         return matches.findAllByOrderByKickoffAsc().stream().map(MatchResponse::from).toList();
+    }
+
+    /** Οι αγώνες χωρισμένοι ανά αγωνιστική (1η, 2η, ...), μέσα σε κάθε μία κατά ώρα έναρξης. */
+    public List<RoundResponse> rounds() {
+        Map<Integer, List<Match>> byRound = new TreeMap<>();
+        for (Match m : matches.findAllByOrderByKickoffAsc()) {
+            byRound.computeIfAbsent(m.getRound(), r -> new ArrayList<>()).add(m);
+        }
+        return byRound.entrySet().stream()
+                .map(e -> new RoundResponse(e.getKey(),
+                        (int) e.getValue().stream().filter(m -> m.getStatus() == MatchStatus.FINISHED).count(),
+                        e.getValue().size(),
+                        e.getValue().stream().map(MatchResponse::from).toList()))
+                .toList();
     }
 
     // ---------- Ομάδες ----------

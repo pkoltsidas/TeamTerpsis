@@ -149,6 +149,16 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.bench[0].number").value(20))              // νούμερο αγώνα
                 .andExpect(jsonPath("$.bench[0].shirtNumber").value(14));        // νούμερο ρόστερ
 
+        // Αγωνιστικές για την καταχώριση αποτελεσμάτων
+        mvc.perform(get("/api/admin/rounds").header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].round").value(9))
+                .andExpect(jsonPath("$[0].total").value(1))
+                .andExpect(jsonPath("$[0].finished").value(1))
+                .andExpect(jsonPath("$[0].matches[0].id").value(match));
+        mvc.perform(get("/api/admin/rounds").header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
+
         // Αγώνας χωρίς τη δική μας ομάδα: ούτε γεγονότα ούτε σύνθεση
         String third = id(mvc.perform(post("/api/admin/teams").header("Authorization", admin)
                         .contentType(MediaType.APPLICATION_JSON)

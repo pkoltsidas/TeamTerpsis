@@ -43,6 +43,9 @@ public final class LeagueDtos {
             @NotNull @Min(0) Integer awayScore
     ) { }
 
+    /** Μία αγωνιστική με όλους τους αγώνες της· finished = πόσοι έχουν ήδη σκορ. */
+    public record RoundResponse(int round, int finished, int total, java.util.List<MatchResponse> matches) { }
+
     public enum Outcome { WIN, DRAW, LOSS }
 
     public record MatchResponse(
