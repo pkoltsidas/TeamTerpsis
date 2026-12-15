@@ -35,6 +35,12 @@ export DB_USER=teamapp
 export DB_PASSWORD=...
 export JWT_SECRET=...            # ΥΠΟΧΡΕΩΤΙΚΟ στην παραγωγή
 export CORS_ORIGINS=https://to-app-sou.gr
+export FRONTEND_URL=https://to-app-sou.gr   # για τους συνδέσμους στα email
+export MAIL_HOST=smtp.example.com          # χωρίς αυτό τα email γράφονται μόνο στο log
+export MAIL_PORT=587
+export MAIL_USERNAME=...
+export MAIL_PASSWORD=...
+export MAIL_FROM='ΑΟ Τερψιθέα Γλυφάδας <no-reply@to-app-sou.gr>'
 mvn clean package && java -jar target/team-app-0.1.0.jar
 ```
 
@@ -47,7 +53,12 @@ mvn clean package && java -jar target/team-app-0.1.0.jar
 |---|---|---|---|
 | POST | `/api/auth/register` | `{fullName, email, password}` | κωδικός ≥ 8 χαρακτήρες, επιστρέφει `{token, user}` |
 | POST | `/api/auth/login` | `{email, password}` | επιστρέφει `{token, user}` |
+| POST | `/api/auth/password/forgot` | `{email}` | στέλνει σύνδεσμο αλλαγής κωδικού· πάντα 202 (δεν φαίνεται αν υπάρχει το email) |
+| POST | `/api/auth/password/reset/verify` | `{token}` | 204 αν ο σύνδεσμος ισχύει, 400 (`code: INVALID_RESET_LINK`) αν όχι |
+| POST | `/api/auth/password/reset` | `{token, newPassword}` | 204· ακυρώνει όλες τις συνδέσεις του χρήστη |
 | GET | `/api/me` | | ο συνδεδεμένος χρήστης (με `role`) |
+
+Με την εγγραφή στέλνεται email καλωσορίσματος. Ο σύνδεσμος αλλαγής κωδικού ισχύει 30 λεπτά, για μία χρήση.
 
 ### Χρήστες (όλοι οι συνδεδεμένοι)
 | Μέθοδος | URL | Οθόνη |
@@ -126,7 +137,8 @@ gr.team.app
 ├── repository/   Spring Data JPA
 ├── dto/          τι στέλνει και τι δέχεται το API (records)
 ├── service/      AuthService, LeagueService, ContentService, StandingsService
-├── security/     JwtService, JwtAuthFilter
+├── security/     JwtService, JwtAuthFilter, LoginAttemptService
+├── mail/         αποστολή email (SMTP ή log), κείμενα email, αποστολή μετά το commit
 ├── config/       SecurityConfig (κανόνες πρόσβασης, CORS), AdminSeeder
 ├── web/          AuthController, AppController (χρήστες)
 │   └── admin/    controllers του admin
@@ -135,7 +147,7 @@ gr.team.app
 
 ## Επόμενα βήματα (δεν περιλαμβάνονται ακόμα)
 
-- Επιβεβαίωση email και «ξέχασα τον κωδικό» (χρειάζεται SMTP, π.χ. `spring-boot-starter-mail`)
+- Επιβεβαίωση email κατά την εγγραφή
 - Ανέβασμα φωτογραφιών (τώρα δέχεται URL εικόνας)
 - Ειδοποιήσεις push στο κινητό (Web Push / Firebase)
 - Migrations με Flyway αντί για `ddl-auto=update`, πριν από την παραγωγή

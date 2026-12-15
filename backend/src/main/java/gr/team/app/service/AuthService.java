@@ -7,10 +7,12 @@ import gr.team.app.dto.AuthDtos.UserResponse;
 import gr.team.app.exception.ConflictException;
 import gr.team.app.exception.NotFoundException;
 import gr.team.app.exception.TooManyAttemptsException;
+import gr.team.app.mail.AccountEvents.UserRegistered;
 import gr.team.app.model.AppUser;
 import gr.team.app.repository.AppUserRepository;
 import gr.team.app.security.JwtService;
 import gr.team.app.security.LoginAttemptService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,12 +27,14 @@ public class AuthService {
     private final PasswordEncoder encoder;
     private final JwtService jwt;
     private final LoginAttemptService attempts;
+    private final ApplicationEventPublisher events;
     /** Για σύγκριση όταν το email δεν υπάρχει (ίδιος χρόνος απόκρισης, βλ. login). */
     private final String dummyHash;
 
     public AuthService(AppUserRepository users, PasswordEncoder encoder, JwtService jwt,
-                       LoginAttemptService attempts) {
+                       LoginAttemptService attempts, ApplicationEventPublisher events) {
         this.users = users;
+        this.events = events;
         this.encoder = encoder;
         this.jwt = jwt;
         this.attempts = attempts;
@@ -45,6 +49,7 @@ public class AuthService {
             throw new ConflictException("Υπάρχει ήδη λογαριασμός με αυτό το email");
         }
         AppUser user = users.save(new AppUser(req.fullName().trim(), email, encoder.encode(req.password())));
+        events.publishEvent(new UserRegistered(user.getEmail(), user.getFullName()));
         return new AuthResponse(jwt.createToken(user), UserResponse.from(user));
     }
 

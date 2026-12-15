@@ -43,6 +43,12 @@ public class AppUser {
      */
     private Long avatarVersion;
 
+    /**
+     * Πότε άλλαξε τελευταία φορά ο κωδικός μέσω συνδέσμου επαναφοράς. Tokens σύνδεσης (JWT) που εκδόθηκαν
+     * πριν από αυτή τη στιγμή δεν ισχύουν πια (αποσύνδεση από όλες τις συσκευές).
+     */
+    private Instant passwordChangedAt;
+
     protected AppUser() { }
 
     public AppUser(String fullName, String email, String passwordHash) {
@@ -67,4 +73,12 @@ public class AppUser {
     public Instant getCreatedAt() { return createdAt; }
     public Long getAvatarVersion() { return avatarVersion; }
     public void setAvatarVersion(Long avatarVersion) { this.avatarVersion = avatarVersion; }
+    public Instant getPasswordChangedAt() { return passwordChangedAt; }
+    public void setPasswordChangedAt(Instant passwordChangedAt) { this.passwordChangedAt = passwordChangedAt; }
+
+    /** Ισχύει ακόμα ένα token σύνδεσης που εκδόθηκε τη στιγμή {@code issuedAt}; (το JWT κρατάει δευτερόλεπτα) */
+    public boolean acceptsTokenIssuedAt(Instant issuedAt) {
+        return passwordChangedAt == null
+                || !issuedAt.isBefore(passwordChangedAt.truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+    }
 }
