@@ -11,13 +11,17 @@
 	handle {
 		root * /srv
 
-		# Τα js/css του build έχουν hash στο όνομα (π.χ. chunk-BEiwN_Wk.js): αλλάζει με κάθε νέα έκδοση,
+		# Τα js/css και οι γραμματοσειρές του build έχουν hash στο όνομα (π.χ. chunk-BEiwN_Wk.js,
+		# media/commissioner-greek-wght-normal-5UPWJFD7.woff2): αλλάζει με κάθε νέα έκδοση,
 		# οπότε ο browser τα κρατάει για πάντα χωρίς να ξαναρωτήσει.
-		@hashed path_regexp -[A-Za-z0-9_-]{8}\.(js|css)$
+		@hashed path_regexp -[A-Za-z0-9_-]{8}\.(js|css|woff2)$
 		header @hashed Cache-Control "public, max-age=31536000, immutable"
 
-		# Εικόνες, γραμματοσειρές: χωρίς hash, οπότε για μία μέρα.
-		@assets path *.jpg *.jpeg *.png *.webp *.svg *.ico *.woff *.woff2
+		# Εικόνες και ό,τι άλλο δεν έχει hash στο όνομα: για μία μέρα.
+		@assets {
+			path *.jpg *.jpeg *.png *.webp *.svg *.ico *.woff *.woff2
+			not path_regexp -[A-Za-z0-9_-]{8}\.(js|css|woff2)$
+		}
 		header @assets Cache-Control "public, max-age=86400"
 
 		# index.html και διαδρομές της εφαρμογής: πάντα έλεγχος για νέα έκδοση,
