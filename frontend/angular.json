@@ -52,6 +52,7 @@
               }
             ],
             "styles": [
+              "@fontsource-variable/commissioner/index.css",
               "src/styles.scss"
             ]
           },
