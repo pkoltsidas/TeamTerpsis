@@ -1,7 +1,6 @@
 package gr.team.app.security;
 
 import gr.team.app.model.AppUser;
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -52,22 +51,13 @@ public class JwtService {
                 .compact();
     }
 
-    /** Email και χρόνος έκδοσης ενός έγκυρου token. */
-    public record TokenInfo(String email, Instant issuedAt) { }
-
-    /** Τα στοιχεία του token, αν η υπογραφή είναι σωστή και δεν έχει λήξει. */
-    public Optional<TokenInfo> parse(String token) {
+    /** Το email του token, αν η υπογραφή είναι σωστή και δεν έχει λήξει. */
+    public Optional<String> emailFromToken(String token) {
         try {
-            Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
-            if (claims.getSubject() == null || claims.getIssuedAt() == null) return Optional.empty();
-            return Optional.of(new TokenInfo(claims.getSubject(), claims.getIssuedAt().toInstant()));
+            return Optional.ofNullable(
+                    Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().getSubject());
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }
-    }
-
-    /** Το email του token, αν η υπογραφή είναι σωστή και δεν έχει λήξει. */
-    public Optional<String> emailFromToken(String token) {
-        return parse(token).map(TokenInfo::email);
     }
 }

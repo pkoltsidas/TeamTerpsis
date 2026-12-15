@@ -6,13 +6,11 @@ import gr.team.app.dto.AuthDtos.UpdateProfileRequest;
 import gr.team.app.dto.AuthDtos.UserResponse;
 import gr.team.app.exception.ConflictException;
 import gr.team.app.exception.NotFoundException;
-import gr.team.app.mail.AccountEvents.PasswordChanged;
 import gr.team.app.model.AppUser;
 import gr.team.app.model.UserAvatar;
 import gr.team.app.repository.AppUserRepository;
 import gr.team.app.repository.UserAvatarRepository;
 import gr.team.app.security.JwtService;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,12 +29,10 @@ public class AccountService {
     private final UserAvatarRepository avatars;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
-    private final ApplicationEventPublisher events;
 
     public AccountService(AppUserRepository users, UserAvatarRepository avatars,
-                          PasswordEncoder encoder, JwtService jwt, ApplicationEventPublisher events) {
+                          PasswordEncoder encoder, JwtService jwt) {
         this.users = users;
-        this.events = events;
         this.avatars = avatars;
         this.encoder = encoder;
         this.jwt = jwt;
@@ -69,7 +65,6 @@ public class AccountService {
             throw new IllegalArgumentException("Ο νέος κωδικός είναι ίδιος με τον τρέχοντα");
         }
         u.setPasswordHash(encoder.encode(req.newPassword()));
-        events.publishEvent(new PasswordChanged(u.getEmail(), u.getFullName(), false));
     }
 
     @Transactional

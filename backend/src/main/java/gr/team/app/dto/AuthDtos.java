@@ -23,17 +23,6 @@ public final class AuthDtos {
             @NotBlank String password
     ) { }
 
-    // ---------- Ξέχασα τον κωδικό ----------
-
-    public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 200) String email) { }
-
-    public record VerifyResetTokenRequest(@NotBlank @Size(max = 100) String token) { }
-
-    public record ResetPasswordRequest(
-            @NotBlank @Size(max = 100) String token,
-            @NotBlank @Size(min = 8, max = 100) String newPassword
-    ) { }
-
     public record AuthResponse(String token, UserResponse user) { }
 
     /** avatarUrl: null αν δεν έχει φωτογραφία. Θέλει κι αυτό το Authorization header. */

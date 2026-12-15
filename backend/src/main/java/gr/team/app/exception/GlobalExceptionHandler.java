@@ -56,14 +56,6 @@ public class GlobalExceptionHandler {
                 .body(pd);
     }
 
-    /** 400 με code, ώστε το frontend να δείξει «ζήτησε νέο σύνδεσμο» χωρίς να ψάχνει μέσα στο μήνυμα. */
-    @ExceptionHandler(InvalidResetLinkException.class)
-    public ProblemDetail invalidResetLink(InvalidResetLinkException e) {
-        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
-        pd.setProperty("code", "INVALID_RESET_LINK");
-        return pd;
-    }
-
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail badRequest(IllegalArgumentException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());

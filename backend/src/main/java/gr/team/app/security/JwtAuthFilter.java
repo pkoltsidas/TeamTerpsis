@@ -37,10 +37,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith("Bearer ")
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
-            jwtService.parse(header.substring(7))
-                    .flatMap(t -> users.findByEmailIgnoreCase(t.email())
-                            // μετά από επαναφορά κωδικού, τα παλιά tokens δεν ισχύουν
-                            .filter(u -> u.acceptsTokenIssuedAt(t.issuedAt())))
+            jwtService.emailFromToken(header.substring(7))
+                    .flatMap(users::findByEmailIgnoreCase)
                     .ifPresent(user -> {
                         var auth = new UsernamePasswordAuthenticationToken(
                                 user.getEmail(), null,
