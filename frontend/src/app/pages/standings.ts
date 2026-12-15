@@ -64,8 +64,8 @@ import { StandingRow } from '../core/models';
   styles: `
     .wrap { padding: 4px 6px; overflow-x: auto; }
     table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
-    th, td { padding: 11px 4px; border-bottom: 1px solid #e3e9f2; }
-    thead th { font-size: 12px; color: var(--muted); font-weight: 700; border-bottom-color: #d3ddec; }
+    th, td { padding: 11px 4px; border-bottom: 1px solid #e1e7f1; }
+    thead th { font-size: 12px; color: var(--muted); font-weight: 700; border-bottom-color: #cfd9e9; }
     tbody tr:last-child > * { border-bottom: 0; }
     abbr { text-decoration: none; }
     .c { text-align: center; }

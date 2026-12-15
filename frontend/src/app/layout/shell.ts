@@ -32,7 +32,7 @@ import { UserMenu } from '../shared/user-menu';
       </a>
       <a routerLink="/about" routerLinkActive="active">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /><path d="M7 10h10M8 14h8" /></svg>
-        Η Ομάδα
+        Σύλλογος
       </a>
       <app-user-menu class="nav-user" />
     </nav>

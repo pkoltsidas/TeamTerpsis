@@ -1,18 +1,18 @@
-// Χρώματα της ομάδας: μπλε και άσπρο.
+// Χρώματα της ομάδας: σκούρο μπλε (navy) και άσπρο.
 :root {
-  --brand: #0b3c8c; // βασικό μπλε
-  --brand-2: #1a52ad; // ανοιχτότερο μπλε (κουμπιά, tabs)
-  --brand-dark: #072a63; // σκούρο μπλε (μπάρα μενού, hover)
-  --accent: #9fd4ff; // γαλάζιο για τονισμό πάνω στο μπλε
-  --accent-soft: #e3f0ff; // απαλό γαλάζιο (η γραμμή μας στη βαθμολογία)
-  --bg: #f3f6fb;
+  --brand: #0a2a5c; // βασικό σκούρο μπλε
+  --brand-2: #17448a; // λίγο ανοιχτότερο μπλε (κουμπιά, tabs)
+  --brand-dark: #061a3d; // πολύ σκούρο μπλε (μπάρα μενού, hover)
+  --accent: #8ec5ff; // γαλάζιο για τονισμό πάνω στο μπλε
+  --accent-soft: #e1ecfa; // απαλό γαλάζιο (η γραμμή μας στη βαθμολογία)
+  --bg: #eef2f8;
   --card: #ffffff;
-  --ink: #0c1a33;
-  --ink-2: #26344d;
+  --ink: #0a1630;
+  --ink-2: #233150;
   --muted: #4a5670;
-  --line: #dfe5ef;
-  --input-line: #c6d0e0;
-  --on-brand-muted: #bcd0f0;
+  --line: #dbe2ee;
+  --input-line: #c3cde0;
+  --on-brand-muted: #aec3e4;
   --win-bg: #e3f5d0;
   --win-fg: #2f5d0a;
   --draw-bg: #eceff4;
@@ -28,7 +28,7 @@
   --bottom-space: 40px;
   font-family: Commissioner, system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--ink);
-  background: #dde6f3;
+  background: #d5deec;
 }
 
 * {
@@ -92,7 +92,8 @@ textarea {
 
 // ---------- Σελίδες ----------
 .page-header {
-  background: var(--brand);
+  // Απαλή διαβάθμιση από το βασικό προς το πιο σκούρο μπλε
+  background: linear-gradient(135deg, var(--brand-2) -20%, var(--brand) 45%, var(--brand-dark) 100%);
   color: #fff;
   padding: calc(28px + env(safe-area-inset-top)) var(--gutter) 28px;
   display: flex;
@@ -321,7 +322,7 @@ textarea.input {
 // ---------- Σήμα ομάδας ----------
 .crest {
   border-radius: 50%;
-  background: #d3ddec;
+  background: #cfd9e9;
   color: var(--brand);
   font-weight: 800;
   display: inline-flex;

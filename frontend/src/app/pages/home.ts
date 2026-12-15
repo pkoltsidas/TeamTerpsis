@@ -112,7 +112,7 @@ import { Crest } from '../shared/crest';
       flex-direction: column;
       gap: 14px;
     }
-    .next { padding: 18px; box-shadow: 0 6px 20px rgba(11, 60, 140, 0.12); }
+    .next { padding: 18px; box-shadow: 0 6px 20px rgba(10, 42, 92, 0.14); }
     .next-head { display: flex; justify-content: space-between; align-items: center; }
     .vs { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 12px; }
     .side { width: 110px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; text-align: center; }

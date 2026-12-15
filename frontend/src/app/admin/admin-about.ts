@@ -7,7 +7,7 @@ import { AdminApi, URLS } from '../core/api.service';
 import { errorMessage, posted } from '../core/format';
 import { About, AboutRequest } from '../core/models';
 
-/** Επεξεργασία της σελίδας «Η Ομάδα». Αποθηκεύεται ολόκληρη μαζί. */
+/** Επεξεργασία της σελίδας «Σύλλογος». Αποθηκεύεται ολόκληρη μαζί. */
 @Component({
   selector: 'app-admin-about',
   imports: [ReactiveFormsModule, RouterLink, NgTemplateOutlet],
@@ -166,7 +166,7 @@ import { About, AboutRequest } from '../core/models';
     .year { max-width: 130px; }
     .short { min-height: 80px; }
     .add { align-self: flex-start; }
-    .sticky-save { position: sticky; bottom: 12px; box-shadow: 0 8px 24px rgba(7, 42, 99, 0.18); }
+    .sticky-save { position: sticky; bottom: 12px; box-shadow: 0 8px 24px rgba(6, 26, 61, 0.2); }
   `,
 })
 export class AdminAbout {

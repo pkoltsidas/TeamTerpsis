@@ -115,7 +115,7 @@ export class AdminApi {
     return this.http.delete<void>(`${this.base}/players/${id}`);
   }
 
-  // «Η Ομάδα»
+  // «Σύλλογος»
   updateAbout(body: AboutRequest): Observable<About> {
     return this.http.put<About>(`${this.base}/about`, body);
   }

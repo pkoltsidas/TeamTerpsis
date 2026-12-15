@@ -6,7 +6,7 @@ import { AuthService } from '../core/auth.service';
 import { TEAM_LOGO, TEAM_NAME, TEAM_SLOGAN } from '../core/config';
 import { About as AboutData, TeamContact } from '../core/models';
 
-/** «Η Ομάδα»: περιγραφή, ιστορία και αξίες. Τα κείμενα έρχονται από τον server και τα αλλάζει ο admin. */
+/** «Σύλλογος»: περιγραφή, ιστορία και αξίες. Τα κείμενα έρχονται από τον server και τα αλλάζει ο admin. */
 @Component({
   selector: 'app-about',
   imports: [RouterLink],
@@ -14,7 +14,7 @@ import { About as AboutData, TeamContact } from '../core/models';
     <header class="page-header hero">
       <img class="crest-img" [src]="teamLogo" alt="Σήμα του {{ teamName }}" width="120" height="124" />
       <div class="hero-text">
-        <p class="eyebrow-light">Η Ομάδα</p>
+        <p class="eyebrow-light">Σύλλογος</p>
         <h1>{{ teamName }}</h1>
         <p class="slogan">{{ teamSlogan }}</p>
         @if (auth.isAdmin()) {

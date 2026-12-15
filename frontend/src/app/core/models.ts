@@ -254,7 +254,7 @@ export interface Home {
   latestAnnouncements: Announcement[];
 }
 
-// ---------- «Η Ομάδα» ----------
+// ---------- «Σύλλογος» ----------
 
 export interface AboutFact {
   label: string;

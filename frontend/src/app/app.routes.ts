@@ -18,7 +18,7 @@ export const routes: Routes = [
       { path: 'matches/:id', title: 'Αγώνας', loadComponent: () => import('./pages/match-detail').then((m) => m.MatchDetail) },
       { path: 'standings', title: 'Βαθμολογία', loadComponent: () => import('./pages/standings').then((m) => m.Standings) },
       { path: 'account', title: 'Ρυθμίσεις λογαριασμού', loadComponent: () => import('./pages/account').then((m) => m.Account) },
-      { path: 'about', title: 'Η Ομάδα', loadComponent: () => import('./pages/about').then((m) => m.About) },
+      { path: 'about', title: 'Σύλλογος', loadComponent: () => import('./pages/about').then((m) => m.About) },
       { path: 'roster', title: 'Ρόστερ', loadComponent: () => import('./pages/roster').then((m) => m.Roster) },
       { path: 'roster/:id', title: 'Παίκτης', loadComponent: () => import('./pages/player').then((m) => m.PlayerPage) },
     ],
@@ -34,7 +34,7 @@ export const routes: Routes = [
       { path: 'results', title: 'Admin · Αποτελέσματα', loadComponent: () => import('./admin/admin-results').then((m) => m.AdminResults) },
       // Οι λεπτομέρειες αγώνα είναι πλέον μέσα στα «Αποτελέσματα» (κρατάει το ?match=).
       { path: 'details', redirectTo: 'results' },
-      { path: 'about', title: 'Admin · Η Ομάδα', loadComponent: () => import('./admin/admin-about').then((m) => m.AdminAbout) },
+      { path: 'about', title: 'Admin · Σύλλογος', loadComponent: () => import('./admin/admin-about').then((m) => m.AdminAbout) },
       { path: 'announcements', title: 'Admin · Ανακοινώσεις', loadComponent: () => import('./admin/admin-announcements').then((m) => m.AdminAnnouncements) },
       { path: 'matches', title: 'Admin · Προσθήκη αγώνα', loadComponent: () => import('./admin/admin-matches').then((m) => m.AdminMatches) },
       { path: 'teams', title: 'Admin · Ομάδες', loadComponent: () => import('./admin/admin-teams').then((m) => m.AdminTeams) },

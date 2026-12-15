@@ -84,7 +84,7 @@ import { Avatar } from './avatar';
       background: var(--card);
       color: var(--ink);
       border-radius: 14px;
-      box-shadow: 0 12px 32px rgba(7, 42, 99, 0.22);
+      box-shadow: 0 12px 32px rgba(6, 26, 61, 0.24);
       padding: 8px;
       display: flex;
       flex-direction: column;
