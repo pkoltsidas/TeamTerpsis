@@ -6,7 +6,7 @@ import gr.team.app.service.AboutService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-/** Ο admin αλλάζει τα κείμενα της σελίδας «Η Ομάδα». */
+/** Ο admin αλλάζει τα κείμενα της σελίδας «Σύλλογος». */
 @RestController
 @RequestMapping("/api/admin/about")
 public class AdminAboutController {

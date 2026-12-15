@@ -44,7 +44,7 @@ public class AppController {
         this.about = about;
     }
 
-    /** Η σελίδα «Η Ομάδα»: στοιχεία, ποιοι είμαστε, ιστορία, αξίες. */
+    /** Η σελίδα «Σύλλογος»: στοιχεία, ποιοι είμαστε, ιστορία, αξίες. */
     @GetMapping("/about")
     public AboutResponse about() {
         return about.get();

@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 /**
- * Η σελίδα «Η Ομάδα». Μέχρι να την αλλάξει ο admin, επιστρέφει τα αρχικά κείμενα
+ * Η σελίδα «Σύλλογος». Μέχρι να την αλλάξει ο admin, επιστρέφει τα αρχικά κείμενα
  * (ίδια με το core/about-content.ts του frontend), χωρίς να γράφει τίποτα στη βάση.
  */
 @Service

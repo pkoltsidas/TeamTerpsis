@@ -11,7 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Σελίδα «Η Ομάδα»: αρχικά κείμενα, αλλαγή από admin, απαγόρευση για απλό χρήστη. */
+/** Σελίδα «Σύλλογος»: αρχικά κείμενα, αλλαγή από admin, απαγόρευση για απλό χρήστη. */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:about;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop",

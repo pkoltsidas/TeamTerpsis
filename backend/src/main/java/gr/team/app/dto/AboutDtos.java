@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 
-/** Η σελίδα «Η Ομάδα»: ίδιο σχήμα με το ABOUT του frontend (core/about-content.ts). */
+/** Η σελίδα «Σύλλογος»: ίδιο σχήμα με το ABOUT του frontend (core/about-content.ts). */
 public final class AboutDtos {
 
     private AboutDtos() { }
