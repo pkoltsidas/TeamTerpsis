@@ -32,6 +32,8 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:-admin}
       CORS_ORIGINS: https://${DOMAIN}
       MATCH_MINUTES: ${MATCH_MINUTES:-90}
+      # Η πραγματική IP του χρήστη έρχεται από τον Caddy (X-Forwarded-For): χρειάζεται για το όριο προσπαθειών σύνδεσης
+      FORWARD_HEADERS_STRATEGY: native
 
   web:
     build: ./frontend
