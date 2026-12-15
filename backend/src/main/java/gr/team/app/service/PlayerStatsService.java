@@ -1,5 +1,7 @@
 package gr.team.app.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import gr.team.app.config.CacheConfig;
 import gr.team.app.dto.LeagueDtos.MatchResponse;
 import gr.team.app.dto.PlayerDtos.PlayerResponse;
 import gr.team.app.dto.PlayerStatsDtos.PlayerMatchLine;
@@ -49,6 +51,7 @@ public class PlayerStatsService {
     }
 
     /** Ο πίνακας στατιστικών: οι ενεργοί παίκτες, και όσοι ανενεργοί έχουν συμμετοχές. */
+    @Cacheable(CacheConfig.PLAYER_STATS)
     public List<PlayerStats> seasonStats() {
         Map<String, List<Line>> byPlayer = linesByPlayer();
         return players.findAll().stream()
@@ -68,6 +71,7 @@ public class PlayerStatsService {
     static final int HALF_TIME = 45;
 
     /** Σύνοψη: γκολ της ομάδας (ανά ημίχρονο, κάθε πόσα λεπτά) και οι πρώτοι σε λεπτά, γκολ, κάρτες. */
+    @Cacheable(CacheConfig.STATS_OVERVIEW)
     public StatsOverview overview() {
         List<PlayerStats> all = seasonStats();
         Comparator<PlayerStats> byName = Comparator.comparing(PlayerStats::fullName);
@@ -118,6 +122,7 @@ public class PlayerStatsService {
         return goals == 0 ? null : Math.round((float) minutes / goals);
     }
 
+    @Cacheable(cacheNames = CacheConfig.PLAYER_PROFILE, key = "#playerId")
     public PlayerProfile profile(String playerId) {
         Player p = players.findById(playerId).orElseThrow(() -> new NotFoundException("Ο παίκτης " + playerId + " δεν βρέθηκε"));
         List<Line> lines = linesByPlayer().getOrDefault(p.getId(), List.of());

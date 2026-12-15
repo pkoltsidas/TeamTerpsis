@@ -127,7 +127,8 @@ gr.team.app
 ├── dto/          τι στέλνει και τι δέχεται το API (records)
 ├── service/      AuthService, LeagueService, ContentService, StandingsService
 ├── security/     JwtService, JwtAuthFilter
-├── config/       SecurityConfig (κανόνες πρόσβασης, CORS), AdminSeeder
+├── config/       SecurityConfig (κανόνες πρόσβασης, CORS), AdminSeeder,
+│                 CacheConfig (cache στη μνήμη), HttpCacheConfig (ETag / Cache-Control)
 ├── web/          AuthController, AppController (χρήστες)
 │   └── admin/    controllers του admin
 └── exception/    χειρισμός σφαλμάτων

@@ -1,5 +1,8 @@
 package gr.team.app.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import gr.team.app.config.EvictLeagueCaches;
+import gr.team.app.config.CacheConfig;
 import gr.team.app.dto.LeagueDtos.MatchRequest;
 import gr.team.app.dto.LeagueDtos.MatchResponse;
 import gr.team.app.dto.LeagueDtos.ResultRequest;
@@ -21,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.TreeMap;
 
 /** Ομάδες, αγώνες, αποτελέσματα και βαθμολογία. */
@@ -41,34 +43,36 @@ public class LeagueService {
 
     // ---------- Βαθμολογία ----------
 
+    @Cacheable(CacheConfig.STANDINGS)
     public List<StandingRow> standings() {
         return standings.compute(teams.findAll(), matches.findByStatus(MatchStatus.FINISHED));
     }
 
-    public Optional<StandingRow> ourStanding() {
-        return standings().stream().filter(StandingRow::ourTeam).findFirst();
-    }
-
     // ---------- Αγώνες (ανάγνωση) ----------
 
+    @Cacheable(cacheNames = CacheConfig.MATCHES, key = "'upcoming'")
     public List<MatchResponse> ourUpcoming() {
         return matches.findOurUpcoming(MatchStatus.FINISHED).stream().map(MatchResponse::from).toList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.MATCHES, key = "'results'")
     public List<MatchResponse> ourResults() {
         return matches.findOurResults(MatchStatus.FINISHED).stream().map(MatchResponse::from).toList();
     }
 
     /** Όλος ο όμιλος: πρόγραμμα (όλες οι ομάδες). */
+    @Cacheable(cacheNames = CacheConfig.MATCHES, key = "'league-upcoming'")
     public List<MatchResponse> leagueUpcoming() {
         return matches.findByStatusNotOrderByKickoffAsc(MatchStatus.FINISHED).stream().map(MatchResponse::from).toList();
     }
 
     /** Όλος ο όμιλος: αποτελέσματα (όλες οι ομάδες), πιο πρόσφατα πρώτα. */
+    @Cacheable(cacheNames = CacheConfig.MATCHES, key = "'league-results'")
     public List<MatchResponse> leagueResults() {
         return matches.findByStatusOrderByKickoffDesc(MatchStatus.FINISHED).stream().map(MatchResponse::from).toList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.MATCHES, key = "'all'")
     public List<MatchResponse> allMatches() {
         return matches.findAllByOrderByKickoffAsc().stream().map(MatchResponse::from).toList();
     }
@@ -103,11 +107,13 @@ public class LeagueService {
 
     // ---------- Ομάδες ----------
 
+    @Cacheable(CacheConfig.TEAMS)
     public List<TeamResponse> allTeams() {
         return teams.findAllByOrderByNameAsc().stream().map(TeamResponse::from).toList();
     }
 
     @Transactional
+    @EvictLeagueCaches
     public TeamResponse createTeam(TeamRequest req) {
         if (teams.existsByNameIgnoreCase(req.name().trim())) {
             throw new ConflictException("Υπάρχει ήδη ομάδα με αυτό το όνομα");
@@ -119,6 +125,7 @@ public class LeagueService {
     }
 
     @Transactional
+    @EvictLeagueCaches
     public TeamResponse updateTeam(String id, TeamRequest req) {
         Team t = team(id);
         if (!t.getName().equalsIgnoreCase(req.name().trim()) && teams.existsByNameIgnoreCase(req.name().trim())) {
@@ -132,6 +139,7 @@ public class LeagueService {
     }
 
     @Transactional
+    @EvictLeagueCaches
     public void deleteTeam(String id) {
         Team t = team(id);
         if (matches.existsByHomeTeamOrAwayTeam(t, t)) {
@@ -148,6 +156,7 @@ public class LeagueService {
     // ---------- Αγώνες (admin) ----------
 
     @Transactional
+    @EvictLeagueCaches
     public MatchResponse createMatch(MatchRequest req) {
         Match m = new Match(team(req.homeTeamId()), team(req.awayTeamId()), req.kickoff(), req.venue(), req.round());
         checkDifferentTeams(m);
@@ -155,6 +164,7 @@ public class LeagueService {
     }
 
     @Transactional
+    @EvictLeagueCaches
     public MatchResponse updateMatch(String id, MatchRequest req) {
         Match m = match(id);
         m.setHomeTeam(team(req.homeTeamId()));
@@ -168,6 +178,7 @@ public class LeagueService {
 
     /** Ο admin περνάει σκορ → η βαθμολογία αλλάζει αυτόματα (υπολογίζεται κάθε φορά). */
     @Transactional
+    @EvictLeagueCaches
     public MatchResponse recordResult(String id, ResultRequest req) {
         Match m = match(id);
         m.recordResult(req.homeScore(), req.awayScore());
@@ -176,6 +187,7 @@ public class LeagueService {
 
     /** Αναβολή, ή ακύρωση αποτελέσματος (επιστρέφει σε προγραμματισμένο). */
     @Transactional
+    @EvictLeagueCaches
     public MatchResponse changeStatus(String id, MatchStatus status) {
         Match m = match(id);
         m.clearResult(status);
@@ -183,6 +195,7 @@ public class LeagueService {
     }
 
     @Transactional
+    @EvictLeagueCaches
     public void deleteMatch(String id) {
         matches.delete(match(id));
     }

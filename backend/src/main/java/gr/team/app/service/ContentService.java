@@ -1,5 +1,9 @@
 package gr.team.app.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import gr.team.app.config.EvictLeagueCaches;
+import gr.team.app.config.CacheConfig;
 import gr.team.app.dto.AnnouncementDtos.AnnouncementRequest;
 import gr.team.app.dto.AnnouncementDtos.AnnouncementResponse;
 import gr.team.app.dto.PlayerDtos.PlayerRequest;
@@ -45,19 +49,23 @@ public class ContentService {
 
     // ---------- Ανακοινώσεις ----------
 
+    @Cacheable(cacheNames = CacheConfig.ANNOUNCEMENTS, key = "'all'")
     public List<AnnouncementResponse> allAnnouncements() {
         return announcements.findAllByOrderByPinnedDescCreatedAtDesc().stream().map(AnnouncementResponse::from).toList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.ANNOUNCEMENTS, key = "'latest'")
     public List<AnnouncementResponse> latestAnnouncements() {
         return announcements.findTop3ByOrderByPinnedDescCreatedAtDesc().stream().map(AnnouncementResponse::from).toList();
     }
 
+    @Cacheable(cacheNames = CacheConfig.ANNOUNCEMENTS, key = "'id:' + #id")
     public AnnouncementResponse announcement(String id) {
         return AnnouncementResponse.from(findAnnouncement(id));
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.ANNOUNCEMENTS, allEntries = true)
     public AnnouncementResponse createAnnouncement(AnnouncementRequest req, AppUser author) {
         Announcement a = new Announcement(req.title().trim(), req.body(), author);
         a.setImageUrl(req.imageUrl());
@@ -66,6 +74,7 @@ public class ContentService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.ANNOUNCEMENTS, allEntries = true)
     public AnnouncementResponse updateAnnouncement(String id, AnnouncementRequest req) {
         Announcement a = findAnnouncement(id);
         a.setTitle(req.title().trim());
@@ -76,6 +85,7 @@ public class ContentService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.ANNOUNCEMENTS, allEntries = true)
     public void deleteAnnouncement(String id) {
         announcements.delete(findAnnouncement(id));
     }
@@ -88,6 +98,7 @@ public class ContentService {
     // ---------- Ρόστερ ----------
 
     /** Για τους χρήστες: μόνο οι ενεργοί παίκτες. */
+    @Cacheable(CacheConfig.ROSTER)
     public List<PlayerResponse> activeRoster() {
         return players.findByActiveTrue().stream().sorted(ROSTER_ORDER).map(PlayerResponse::from).toList();
     }
@@ -98,6 +109,8 @@ public class ContentService {
     }
 
     @Transactional
+    @EvictLeagueCaches
+    @CacheEvict(cacheNames = CacheConfig.ROSTER, allEntries = true)
     public PlayerResponse createPlayer(PlayerRequest req) {
         Player p = new Player(req.firstName().trim(), req.lastName().trim(), req.shirtNumber(), req.position());
         applyDetails(p, req);
@@ -105,6 +118,8 @@ public class ContentService {
     }
 
     @Transactional
+    @EvictLeagueCaches
+    @CacheEvict(cacheNames = CacheConfig.ROSTER, allEntries = true)
     public PlayerResponse updatePlayer(String id, PlayerRequest req) {
         Player p = findPlayer(id);
         p.setFirstName(req.firstName().trim());
@@ -123,6 +138,8 @@ public class ContentService {
     }
 
     @Transactional
+    @EvictLeagueCaches
+    @CacheEvict(cacheNames = CacheConfig.ROSTER, allEntries = true)
     public void deletePlayer(String id) {
         Player p = findPlayer(id);
         if (lineups.existsByPlayer(p) || events.existsByPlayerOrOtherPlayer(p, p)) {

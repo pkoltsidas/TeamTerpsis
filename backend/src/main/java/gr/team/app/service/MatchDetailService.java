@@ -1,5 +1,8 @@
 package gr.team.app.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import gr.team.app.config.EvictLeagueCaches;
+import gr.team.app.config.CacheConfig;
 import gr.team.app.dto.LeagueDtos.MatchResponse;
 import gr.team.app.dto.MatchDetailDtos.EventRequest;
 import gr.team.app.dto.MatchDetailDtos.EventResponse;
@@ -37,12 +40,14 @@ public class MatchDetailService {
         this.players = players;
     }
 
+    @Cacheable(cacheNames = CacheConfig.MATCH_DETAILS, key = "#matchId")
     public MatchDetails details(String matchId) {
         return toDetails(match(matchId));
     }
 
     /** Γκολ, κάρτες, αλλαγές: μόνο σε αγώνες της ομάδας μας. */
     @Transactional
+    @EvictLeagueCaches
     public MatchDetails addEvent(String matchId, EventRequest req) {
         Match m = ourMatch(matchId);
         Team team = teams.findById(req.teamId())
@@ -81,6 +86,7 @@ public class MatchDetailService {
     }
 
     @Transactional
+    @EvictLeagueCaches
     public MatchDetails deleteEvent(String matchId, String eventId) {
         Match m = ourMatch(matchId);
         boolean removed = m.getEvents().removeIf(e -> Objects.equals(e.getId(), eventId));
@@ -90,6 +96,7 @@ public class MatchDetailService {
 
     /** Αντικαθιστά όλη τη σύνθεση. Κενές λίστες = σβήσιμο σύνθεσης. */
     @Transactional
+    @EvictLeagueCaches
     public MatchDetails saveLineup(String matchId, LineupRequest req) {
         Match m = ourMatch(matchId);
         Set<String> seenPlayers = new HashSet<>();

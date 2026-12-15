@@ -56,7 +56,8 @@ public class AppController {
         return new HomeResponse(
                 league.ourUpcoming().stream().findFirst().orElse(null),
                 league.ourResults().stream().findFirst().orElse(null),
-                league.ourStanding().orElse(null),
+                // από τη (cached) βαθμολογία, όχι νέος υπολογισμός
+                league.standings().stream().filter(StandingRow::ourTeam).findFirst().orElse(null),
                 content.latestAnnouncements());
     }
 

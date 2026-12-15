@@ -1,11 +1,9 @@
 package gr.team.app.web.admin;
 
 import gr.team.app.dto.AuthDtos.UserResponse;
-import gr.team.app.exception.NotFoundException;
-import gr.team.app.model.AppUser;
 import gr.team.app.repository.AppUserRepository;
+import gr.team.app.service.AccountService;
 import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,9 +14,11 @@ import java.util.List;
 public class AdminUserController {
 
     private final AppUserRepository users;
+    private final AccountService accounts;
 
-    public AdminUserController(AppUserRepository users) {
+    public AdminUserController(AppUserRepository users, AccountService accounts) {
         this.users = users;
+        this.accounts = accounts;
     }
 
     @GetMapping
@@ -26,14 +26,10 @@ public class AdminUserController {
         return users.findAllByOrderByCreatedAtDesc().stream().map(UserResponse::from).toList();
     }
 
+    /** Σβήνει και τη φωτογραφία του (παλιότερα έμενε ορφανή στη βάση). */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Transactional
     public void delete(@PathVariable String id) {
-        AppUser u = users.findById(id).orElseThrow(() -> new NotFoundException("Ο χρήστης " + id + " δεν βρέθηκε"));
-        if (u.isAdmin()) {
-            throw new IllegalArgumentException("Ο admin δεν μπορεί να αφαιρεθεί από εδώ");
-        }
-        users.delete(u);
+        accounts.deleteByAdmin(id);
     }
 }

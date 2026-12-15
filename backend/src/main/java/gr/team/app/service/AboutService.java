@@ -1,5 +1,8 @@
 package gr.team.app.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import gr.team.app.config.CacheConfig;
 import gr.team.app.dto.AboutDtos.AboutFact;
 import gr.team.app.dto.AboutDtos.AboutRequest;
 import gr.team.app.dto.AboutDtos.AboutResponse;
@@ -27,6 +30,7 @@ public class AboutService {
         this.profiles = profiles;
     }
 
+    @Cacheable(CacheConfig.ABOUT)
     public AboutResponse get() {
         return profiles.findById(TeamProfile.SINGLETON_ID)
                 .map(AboutService::toResponse)
@@ -34,6 +38,7 @@ public class AboutService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.ABOUT, allEntries = true)
     public AboutResponse update(AboutRequest req) {
         TeamProfile p = profiles.findById(TeamProfile.SINGLETON_ID).orElseGet(TeamProfile::new);
         p.replace(
@@ -46,7 +51,9 @@ public class AboutService {
     }
 
     private static AboutResponse toResponse(TeamProfile p) {
-        return new AboutResponse(p.getFacts(), p.getIntro(), p.getHistory(), p.getValues(), p.getContact(), p.getUpdatedAt());
+        // Αντίγραφα: η απάντηση μένει στο cache και δεν πρέπει να μοιράζεται λίστες με το entity
+        return new AboutResponse(List.copyOf(p.getFacts()), List.copyOf(p.getIntro()), List.copyOf(p.getHistory()),
+                List.copyOf(p.getValues()), p.getContact(), p.getUpdatedAt());
     }
 
     private static String trim(String s) {

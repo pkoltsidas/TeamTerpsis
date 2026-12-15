@@ -105,6 +105,17 @@ public class AccountService {
         users.delete(u);
     }
 
+    /** Ο admin αφαιρεί έναν χρήστη (μαζί με τη φωτογραφία του). Ο admin δεν αφαιρείται από εδώ. */
+    @Transactional
+    public void deleteByAdmin(String userId) {
+        AppUser u = users.findById(userId).orElseThrow(() -> new NotFoundException("Ο χρήστης " + userId + " δεν βρέθηκε"));
+        if (u.isAdmin()) {
+            throw new IllegalArgumentException("Ο admin δεν μπορεί να αφαιρεθεί από εδώ");
+        }
+        avatars.findById(u.getId()).ifPresent(avatars::delete);
+        users.delete(u);
+    }
+
     // ---------- Βοηθητικά ----------
 
     private AppUser user(String email) {

@@ -1,5 +1,8 @@
 package gr.team.app.service;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+import gr.team.app.config.CacheConfig;
 import gr.team.app.dto.StaffDtos.StaffRequest;
 import gr.team.app.dto.StaffDtos.StaffResponse;
 import gr.team.app.exception.NotFoundException;
@@ -28,6 +31,7 @@ public class StaffService {
     }
 
     /** Για τους χρήστες: μόνο οι ενεργοί. */
+    @Cacheable(CacheConfig.STAFF)
     public List<StaffResponse> active() {
         return staff.findByActiveTrue().stream().sorted(ORDER).map(StaffResponse::from).toList();
     }
@@ -38,6 +42,7 @@ public class StaffService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.STAFF, allEntries = true)
     public StaffResponse create(StaffRequest req) {
         StaffMember s = new StaffMember(req.firstName().trim(), req.lastName().trim(), req.role());
         apply(s, req);
@@ -45,6 +50,7 @@ public class StaffService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.STAFF, allEntries = true)
     public StaffResponse update(String id, StaffRequest req) {
         StaffMember s = find(id);
         s.setFirstName(req.firstName().trim());
@@ -55,6 +61,7 @@ public class StaffService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.STAFF, allEntries = true)
     public void delete(String id) {
         staff.delete(find(id));
     }
