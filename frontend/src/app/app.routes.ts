@@ -5,6 +5,9 @@ export const routes: Routes = [
   // Σύνδεση και εγγραφή (χωρίς κάτω μενού)
   { path: 'login', canActivate: [guestGuard], title: 'Σύνδεση', loadComponent: () => import('./pages/login').then((m) => m.Login) },
   { path: 'register', canActivate: [guestGuard], title: 'Εγγραφή', loadComponent: () => import('./pages/register').then((m) => m.Register) },
+  // Ανοιχτές και σε συνδεδεμένους (π.χ. από τις ρυθμίσεις λογαριασμού ή από τον σύνδεσμο του email)
+  { path: 'forgot-password', title: 'Ξέχασα τον κωδικό', loadComponent: () => import('./pages/forgot-password').then((m) => m.ForgotPassword) },
+  { path: 'reset-password', title: 'Νέος κωδικός', loadComponent: () => import('./pages/reset-password').then((m) => m.ResetPassword) },
 
   // Οι οθόνες του χρήστη, με το κάτω μενού
   {

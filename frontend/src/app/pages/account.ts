@@ -1,6 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Observable, map } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { errorMessage } from '../core/format';
@@ -23,7 +24,7 @@ const STRENGTH = [
 /** Ρυθμίσεις λογαριασμού: προφίλ (φωτογραφία, όνομα, email), ασφάλεια (κωδικός), διαγραφή. */
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, Avatar],
+  imports: [ReactiveFormsModule, RouterLink, Avatar],
   template: `
     <header class="page-header">
       <h1>Ρυθμίσεις λογαριασμού</h1>
@@ -154,6 +155,7 @@ const STRENGTH = [
                     <input id="old" class="input" [type]="show().old ? 'text' : 'password'" formControlName="current" autocomplete="current-password" />
                     <button type="button" class="eye" (click)="toggle('old')" [attr.aria-label]="show().old ? 'Απόκρυψη κωδικού' : 'Εμφάνιση κωδικού'">{{ show().old ? 'Απόκρυψη' : 'Εμφάνιση' }}</button>
                   </div>
+                  <a class="small" routerLink="/forgot-password">Ξέχασες τον τρέχοντα κωδικό; Στείλε μου σύνδεσμο στο email</a>
                 </div>
                 <div class="grid">
                   <div class="field">

@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { TEAM_LOGO, TEAM_NAME, TEAM_SLOGAN } from '../core/config';
 import { errorMessage } from '../core/format';
@@ -43,7 +43,11 @@ interface LoginLock {
           autocomplete="current-password"
           [attr.aria-describedby]="message() ? 'login-error' : null"
         />
+        <a class="forgot" routerLink="/forgot-password" [queryParams]="email() ? { email: email() } : {}">Ξέχασες τον κωδικό;</a>
       </div>
+      @if (resetDone && !message()) {
+        <p class="success-box" role="status">Ο κωδικός άλλαξε. Συνδέσου με τον νέο σου κωδικό.</p>
+      }
       <!-- Ανακοινώνεται μία φορά (όχι σε κάθε δευτερόλεπτο της μέτρησης) -->
       @if (message()) {
         <p id="login-error" class="error-box" role="alert">{{ message() }}</p>
@@ -69,6 +73,8 @@ export class Login {
   protected readonly teamName = TEAM_NAME;
   protected readonly teamSlogan = TEAM_SLOGAN;
   protected readonly teamLogo = TEAM_LOGO;
+  /** Ήρθε εδώ μετά από επιτυχημένη αλλαγή κωδικού μέσω email. */
+  protected readonly resetDone = inject(ActivatedRoute).snapshot.queryParamMap.has('reset');
   protected readonly busy = signal(false);
   private readonly error = signal('');
 
@@ -76,7 +82,7 @@ export class Login {
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
-  private readonly email = toSignal(this.form.controls.email.valueChanges, { initialValue: '' });
+  protected readonly email = toSignal(this.form.controls.email.valueChanges, { initialValue: '' });
 
   /** Ο server κλειδώνει ανά email: αν ο χρήστης γράψει άλλο email, το κουμπί ξαναενεργοποιείται. */
   private readonly lock = signal<LoginLock | null>(readLock());

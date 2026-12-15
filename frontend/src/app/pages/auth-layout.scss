@@ -119,3 +119,19 @@
     padding: 32px;
   }
 }
+
+// «Ξέχασες τον κωδικό;» κάτω από το πεδίο του κωδικού.
+.forgot {
+  align-self: flex-end;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.intro {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.center {
+  text-align: center;
+}

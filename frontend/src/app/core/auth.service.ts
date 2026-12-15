@@ -33,6 +33,25 @@ export class AuthService {
       .pipe(tap((r) => this.store(r)));
   }
 
+  // ---------- Ξέχασα τον κωδικό ----------
+
+  /** Ο server απαντά πάντα το ίδιο, είτε υπάρχει λογαριασμός με αυτό το email είτε όχι. */
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>(`${API_BASE}/auth/password/forgot`, { email });
+  }
+
+  /** Ελέγχει αν ο σύνδεσμος από το email ισχύει ακόμα (400 αν όχι). */
+  verifyResetToken(token: string): Observable<void> {
+    return this.http.post<void>(`${API_BASE}/auth/password/reset/verify`, { token });
+  }
+
+  /** Μετά την αλλαγή ο server ακυρώνει όλες τις συνδέσεις, οπότε σβήνουμε και την τοπική. */
+  resetPassword(token: string, newPassword: string): Observable<void> {
+    return this.http
+      .post<void>(`${API_BASE}/auth/password/reset`, { token, newPassword })
+      .pipe(tap(() => this.clearSession()));
+  }
+
   // ---------- Ο λογαριασμός μου ----------
 
   /** Όνομα και email. Ο server δίνει νέο token (το παλιό δεν ισχύει αν άλλαξε το email). */
@@ -73,11 +92,15 @@ export class AuthService {
   }
 
   logout(): void {
+    this.clearSession();
+    this.router.navigateByUrl('/login');
+  }
+
+  private clearSession(): void {
     this.token.set(null);
     this.user.set(null);
     storageRemove(TOKEN_KEY);
     storageRemove(USER_KEY);
-    this.router.navigateByUrl('/login');
   }
 
   private store(r: AuthResponse): void {
