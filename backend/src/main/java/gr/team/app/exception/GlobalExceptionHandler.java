@@ -1,8 +1,10 @@
 package gr.team.app.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -34,7 +36,24 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BadCredentialsException.class)
     public ProblemDetail badCredentials(BadCredentialsException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Λάθος email ή κωδικός");
+        // Μόνο τα δικά μας (ελληνικά) μηνύματα φτάνουν στον χρήστη, ποτέ εσωτερικά του Spring Security
+        String detail = e.getMessage() != null && e.getMessage().startsWith("Λάθος")
+                ? e.getMessage() : "Λάθος email ή κωδικός";
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, detail);
+    }
+
+    /** 429 με Retry-After και retryAfterSeconds, ώστε το frontend να δείξει αντίστροφη μέτρηση. */
+    @ExceptionHandler(TooManyAttemptsException.class)
+    public ResponseEntity<ProblemDetail> tooManyAttempts(TooManyAttemptsException e) {
+        long seconds = e.getRetryAfterSeconds();
+        long minutes = (seconds + 59) / 60;
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
+                "Πάρα πολλές αποτυχημένες προσπάθειες. Δοκίμασε ξανά σε "
+                        + (minutes == 1 ? "1 λεπτό." : minutes + " λεπτά."));
+        pd.setProperty("retryAfterSeconds", seconds);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(pd);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

@@ -5,6 +5,7 @@ import gr.team.app.dto.AuthDtos.LoginRequest;
 import gr.team.app.dto.AuthDtos.RegisterRequest;
 import gr.team.app.dto.AuthDtos.UserResponse;
 import gr.team.app.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -27,9 +28,13 @@ public class AuthController {
         return auth.register(req);
     }
 
+    /**
+     * Η IP μετράει για το όριο προσπαθειών. Πίσω από reverse proxy ρύθμισε το
+     * {@code server.forward-headers-strategy}, αλλιώς όλοι φαίνονται με την IP του proxy.
+     */
     @PostMapping("/auth/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest req) {
-        return auth.login(req);
+    public AuthResponse login(@Valid @RequestBody LoginRequest req, HttpServletRequest request) {
+        return auth.login(req, request.getRemoteAddr());
     }
 
     /** Ποιος είμαι (το frontend το χρησιμοποιεί για να δείξει ή όχι το κουμπί admin). */
