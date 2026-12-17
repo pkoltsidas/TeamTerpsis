@@ -2,6 +2,19 @@
 {$DOMAIN} {
 	encode zstd gzip
 
+	# Headers ασφαλείας για όλες τις απαντήσεις (σελίδες, αρχεία και /api).
+	# CSP: js, css, γραμματοσειρές και κλήσεις μόνο από το δικό μας domain· εικόνες και από https (λογότυπα,
+	# φωτογραφίες με σύνδεσμο). Το 'unsafe-inline' στα στυλ χρειάζεται για τα [style] bindings του Angular.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# Να μη φαίνεται ποιος server τρέχει
+		-Server
+	}
+
 	# API → backend (το backend βάζει μόνο του Cache-Control / ETag)
 	handle /api/* {
 		reverse_proxy backend:8080

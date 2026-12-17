@@ -1,9 +1,18 @@
 # Όλη η εφαρμογή σε έναν server: βάση, backend, frontend (Caddy).
 # Ξεκίνημα / ενημέρωση:  docker compose up -d --build
+
+# Όριο στα logs κάθε container (3 αρχεία των 10 MB), για να μη γεμίσει ο δίσκος του server.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: teamapp
       POSTGRES_USER: teamapp
@@ -19,6 +28,7 @@ services:
   backend:
     build: ./backend
     restart: unless-stopped
+    logging: *logging
     depends_on:
       db:
         condition: service_healthy
@@ -34,12 +44,23 @@ services:
       MATCH_MINUTES: ${MATCH_MINUTES:-90}
       # Η πραγματική IP του χρήστη έρχεται από τον Caddy (X-Forwarded-For): χρειάζεται για το όριο προσπαθειών σύνδεσης
       FORWARD_HEADERS_STRATEGY: native
+    # Το image (JRE) δεν έχει curl/wget: ρωτάμε το /actuator/health με το /dev/tcp του bash.
+    # Το start_period δίνει χρόνο στην πρώτη εκκίνηση (σύνδεση στη βάση, δημιουργία πινάκων).
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
 
   web:
     build: ./frontend
     restart: unless-stopped
+    logging: *logging
+    # Ο Caddy ξεκινά μόνο όταν το backend απαντάει (healthy)
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "80:80"
       - "443:443"

@@ -103,6 +103,9 @@ nano .env
 Η πρώτη φορά αργεί (5–10 λεπτά: κατεβάζει εξαρτήσεις και χτίζει backend και frontend).
 Μετά άνοιξε `https://<DOMAIN>`.
 
+Στο `docker compose ps` το backend πρέπει να δείχνει **(healthy)**. Ο Caddy (`web`) ξεκινά μόνο αφού
+το backend απαντήσει, οπότε μετά από κάθε deploy η σελίδα μπορεί να αργήσει λίγο (έως ~1–2 λεπτά).
+
 Χρήσιμα:
 
 ```
@@ -122,7 +125,8 @@ cd ~/TeamTerpsis && ./deploy.sh
 ```
 cd ~/TeamTerpsis && ./deploy.sh
 ```
-Στο PROD το `deploy.sh` κρατάει πρώτα backup της βάσης στο `backups/`.
+Στο PROD το `deploy.sh` κρατάει πρώτα backup της βάσης στο `backups/` και ελέγχει ότι είναι πλήρες·
+αν το backup αποτύχει, το deploy σταματάει πριν αλλάξει οτιδήποτε. Κρατιούνται τα 20 πιο πρόσφατα.
 
 Η βάση **μένει** (είναι στο volume `db-data`). Νέες στήλες προστίθενται μόνες τους στην εκκίνηση.
 
@@ -147,3 +151,4 @@ gunzip -c backups/teamapp-ΗΜΕΡΟΜΗΝΙΑ.sql.gz | docker compose exec -T d
 - **Σφάλμα πιστοποιητικού:** το `DOMAIN` πρέπει να δείχνει στο IP του server και οι θύρες 80/443 να είναι ανοιχτές· δες `docker compose logs web`.
 - **«Συμπλήρωσε … στο .env»:** λείπει τιμή στο `.env`.
 - **Οι χρήστες αποσυνδέονται σε κάθε restart:** λείπει το `JWT_SECRET`.
+- **Backend (unhealthy) στο `docker compose ps`:** δες `docker compose logs backend` (συνήθως πρόβλημα σύνδεσης με τη βάση ή λάθος τιμή στο `.env`).

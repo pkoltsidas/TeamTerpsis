@@ -15,8 +15,30 @@ esac
 if [ "$BRANCH" = "master" ] && docker compose ps --status running --services 2>/dev/null | grep -qx db; then
   mkdir -p backups
   FILE="backups/teamapp-$(date +%F-%H%M).sql.gz"
-  docker compose exec -T db pg_dump -U teamapp teamapp | gzip > "$FILE"
-  echo "Backup βάσης: $FILE"
+  TMP="$FILE.tmp"
+  # Πρώτα σε προσωρινό αρχείο και όχι «pg_dump | gzip»: σε pipe το set -e βλέπει μόνο το gzip,
+  # οπότε ένα pg_dump που αποτυγχάνει θα άφηνε σιωπηλά άδειο ή μισό backup.
+  if ! docker compose exec -T db pg_dump -U teamapp teamapp > "$TMP"; then
+    rm -f "$TMP"
+    echo "Το backup της βάσης απέτυχε. Το deploy σταμάτησε (δεν άλλαξε τίποτα)."
+    exit 1
+  fi
+  # Το pg_dump γράφει αυτή τη γραμμή στο τέλος: αν λείπει, το αρχείο κόπηκε στη μέση.
+  if ! grep -q "PostgreSQL database dump complete" "$TMP"; then
+    rm -f "$TMP"
+    echo "Ελλιπές backup της βάσης. Το deploy σταμάτησε (δεν άλλαξε τίποτα)."
+    exit 1
+  fi
+  if ! gzip -c "$TMP" > "$FILE"; then
+    rm -f "$TMP" "$FILE"
+    echo "Η συμπίεση του backup απέτυχε. Το deploy σταμάτησε (δεν άλλαξε τίποτα)."
+    exit 1
+  fi
+  rm -f "$TMP"
+  echo "Backup βάσης: $FILE ($(du -h "$FILE" | cut -f1))"
+
+  # Κρατάμε μόνο τα 20 πιο πρόσφατα (το όνομα έχει ημερομηνία, άρα η αλφαβητική σειρά είναι και χρονολογική)
+  ls -1 backups/teamapp-*.sql.gz | sort -r | tail -n +21 | while read -r OLD; do rm -f "$OLD"; done
 fi
 
 BEFORE=$(git rev-parse --short HEAD)

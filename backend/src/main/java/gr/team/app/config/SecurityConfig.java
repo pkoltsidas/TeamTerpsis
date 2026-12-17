@@ -32,6 +32,7 @@ public class SecurityConfig {
     /**
      * Κανόνες πρόσβασης:
      *  - /api/auth/**   : ανοιχτά (εγγραφή, σύνδεση)
+     *  - /actuator/health : ανοιχτό (health check)
      *  - /api/admin/**  : μόνο ADMIN
      *  - όλα τα άλλα    : οποιοσδήποτε συνδεδεμένος χρήστης
      */
@@ -45,6 +46,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/error").permitAll()
+                        // Health check του Docker (ο Caddy δεν το προωθεί, άρα δεν φαίνεται στο internet)
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
