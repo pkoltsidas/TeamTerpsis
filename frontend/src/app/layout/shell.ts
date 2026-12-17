@@ -9,7 +9,7 @@ import { UserMenu } from '../shared/user-menu';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, UserMenu],
   template: `
     <nav class="main-nav" aria-label="Κύριο μενού">
-      <a class="brand" routerLink="/"><img [src]="teamLogo" alt="" width="36" height="36" />{{ teamName }}</a>
+      <a class="brand" routerLink="/" [attr.aria-label]="teamName"><img [src]="teamLogo" alt="" width="36" height="36" /><span class="brand-name">{{ teamName }}</span></a>
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
         Αρχική
@@ -79,6 +79,7 @@ import { UserMenu } from '../shared/user-menu';
       color: var(--on-brand-muted);
       font-size: 15px;
       font-weight: 600;
+      white-space: nowrap;
     }
     a:not(.brand):hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
     a.active:not(.brand) { color: var(--ink); background: var(--accent); font-weight: 800; }
@@ -92,8 +93,19 @@ import { UserMenu } from '../shared/user-menu';
       stroke-linejoin: round;
     }
 
-    /* ---------- Κινητό: μενού κάτω ---------- */
-    @media (max-width: 767px) {
+    /* ---------- Tablet / μικρός υπολογιστής: η μπάρα να χωράει ---------- */
+    @media (max-width: 1099px) {
+      .main-nav { gap: 2px; }
+      .brand-name { display: none; }
+      a:not(.brand) { gap: 6px; padding: 0 10px; }
+      .nav-user { margin-left: 8px; }
+    }
+    @media (max-width: 899px) {
+      a:not(.brand) svg { display: none; }
+    }
+
+    /* ---------- Κινητό (και οριζόντια): μενού κάτω ---------- */
+    @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
       .main-nav {
         position: fixed;
         top: auto;
@@ -106,6 +118,7 @@ import { UserMenu } from '../shared/user-menu';
         border-top: 1px solid var(--line);
         justify-content: space-around;
         gap: 0;
+        min-width: 0;
       }
       .brand { display: none; }
       .nav-user { display: none; }
@@ -117,9 +130,10 @@ import { UserMenu } from '../shared/user-menu';
         z-index: 20;
       }
       a:not(.brand) {
+        flex: 1 1 0;
+        min-width: 0;
         flex-direction: column;
         gap: 4px;
-        min-width: 60px;
         min-height: 52px;
         padding: 0;
         justify-content: center;
@@ -128,8 +142,12 @@ import { UserMenu } from '../shared/user-menu';
       }
       a:not(.brand):hover { color: var(--brand); background: none; }
       a.active:not(.brand) { color: var(--brand); background: none; }
-      svg { width: 24px; height: 24px; }
+      a:not(.brand) svg { display: block; width: 24px; height: 24px; flex-shrink: 0; }
       a.active svg { stroke-width: 2.4; }
+    }
+    @media (max-width: 359px) {
+      a:not(.brand) { font-size: 10px; }
+      a:not(.brand) svg { width: 22px; height: 22px; }
     }
   `,
 })

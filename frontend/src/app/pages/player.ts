@@ -101,16 +101,18 @@ import { Match, PlayerProfile } from '../core/models';
     .photo { object-fit: cover; border: 3px solid #fff; }
     .big-no { background: var(--accent); color: var(--brand-dark); font-size: 36px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
     .who { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
+    .who h1 { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
 
     h2 { font-size: 17px; font-weight: 800; margin-bottom: 8px; }
     .bio { line-height: 1.6; color: var(--ink-2); white-space: pre-line; }
 
     .tiles { margin: 8px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .tile { display: flex; flex-direction: column; gap: 2px; }
-    .tile dt { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; gap: 6px; }
+    .tile dt { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
     .tile dd { margin: 0; font-size: 26px; font-weight: 800; color: var(--ink); }
     .tile.accent { background: var(--brand); }
     .tile.accent dt, .tile.accent dd { color: #fff; }
+    @media (max-width: 399px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (min-width: 768px) { .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
     .game { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }

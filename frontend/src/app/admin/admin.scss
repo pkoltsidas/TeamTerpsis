@@ -61,6 +61,10 @@ h1 {
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
+  // Σβήσιμο στη δεξιά άκρη: δείχνει ότι υπάρχουν κι άλλες καρτέλες προς τα δεξιά.
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  // Η τελευταία καρτέλα να μπορεί να βγει από το σβήσιμο.
+  padding-right: 24px;
 
   a {
     flex-shrink: 0;

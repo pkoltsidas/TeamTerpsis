@@ -239,6 +239,8 @@ type StatKey = 'appearances' | 'minutes' | 'goals' | 'assists' | 'yellowCards' |
     .staff-badge { background: var(--accent); color: var(--brand-dark); font-size: 14px; }
     .role { font-size: 12px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: 0.04em; }
     .name { flex: 1; font-size: 14px; font-weight: 700; line-height: 1.25; min-width: 0; display: flex; flex-direction: column; }
+    /* Στο στενό κινητό μία κάρτα ανά γραμμή, ώστε τα μεγάλα ονόματα να μην ακουμπούν το βελάκι. */
+    @media (max-width: 479px) { .grid { grid-template-columns: minmax(0, 1fr); } }
     .chev { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
     .table-wrap { padding: 4px 0; overflow-x: auto; }
@@ -263,6 +265,7 @@ type StatKey = 'appearances' | 'minutes' | 'goals' | 'assists' | 'yellowCards' |
     .team-goals { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
     .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .tile { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 12px 6px; border-radius: 12px; background: var(--accent-soft); }
+    @media (max-width: 399px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .big { font-size: 24px; font-weight: 800; color: var(--brand); line-height: 1.1; }
     .half { display: flex; flex-direction: column; gap: 6px; }
     .half-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }

@@ -135,6 +135,16 @@ interface Note { ok: boolean; text: string; }
     .team { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .team.home { text-align: right; }
     .score { min-height: 48px; text-align: center; font-size: 22px; font-weight: 800; padding: 0 4px; }
+    /* Στο στενό κινητό τα ονόματα πάνε πάνω από τα κουτιά του σκορ, ολόκληρα. */
+    @media (max-width: 479px) {
+      .score-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "home . away" "hs dash as"; row-gap: 6px; }
+      .team { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; text-align: center; }
+      .team.home { grid-area: home; text-align: center; }
+      .team.away { grid-area: away; }
+      .score:first-of-type { grid-area: hs; }
+      .score:last-of-type { grid-area: as; }
+      .dash { grid-area: dash; }
+    }
     .score.locked { background: var(--line); cursor: default; }
     .dash { font-size: 20px; font-weight: 800; color: var(--muted); }
     .actions { display: flex; flex-wrap: wrap; gap: 6px; }

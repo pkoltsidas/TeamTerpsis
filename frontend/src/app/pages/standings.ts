@@ -30,8 +30,8 @@ import { StandingRow } from '../core/models';
                 <th scope="col" class="c"><abbr title="Νίκες">Ν</abbr></th>
                 <th scope="col" class="c"><abbr title="Ισοπαλίες">Ι</abbr></th>
                 <th scope="col" class="c"><abbr title="Ήττες">Η</abbr></th>
-                <th scope="col" class="c"><abbr title="Γκολ υπέρ">ΓΥ</abbr></th>
-                <th scope="col" class="c"><abbr title="Γκολ κατά">ΓΚ</abbr></th>
+                <th scope="col" class="c opt"><abbr title="Γκολ υπέρ">ΓΥ</abbr></th>
+                <th scope="col" class="c opt"><abbr title="Γκολ κατά">ΓΚ</abbr></th>
                 <th scope="col" class="c"><abbr title="Διαφορά τερμάτων">ΓΔ</abbr></th>
                 <th scope="col" class="c strong"><abbr title="Βαθμοί">Β</abbr></th>
               </tr>
@@ -45,8 +45,8 @@ import { StandingRow } from '../core/models';
                   <td class="c">{{ r.wins }}</td>
                   <td class="c">{{ r.draws }}</td>
                   <td class="c">{{ r.losses }}</td>
-                  <td class="c">{{ r.goalsFor }}</td>
-                  <td class="c">{{ r.goalsAgainst }}</td>
+                  <td class="c opt">{{ r.goalsFor }}</td>
+                  <td class="c opt">{{ r.goalsAgainst }}</td>
                   <td class="c">{{ r.goalDifference > 0 ? '+' : '' }}{{ r.goalDifference }}</td>
                   <td class="c strong">{{ r.points }}</td>
                 </tr>
@@ -78,6 +78,8 @@ import { StandingRow } from '../core/models';
     tr.ours > :first-child { border-radius: 8px 0 0 8px; }
     tr.ours > :last-child { border-radius: 0 8px 8px 0; }
     .legend { line-height: 1.5; }
+    /* Στο πολύ στενό κινητό κρύβονται τα γκολ υπέρ/κατά, ώστε οι βαθμοί να φαίνονται πάντα. */
+    @media (max-width: 399px) { .opt { display: none; } }
   `,
 })
 export class Standings {

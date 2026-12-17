@@ -84,7 +84,8 @@ textarea {
   pointer-events: none;
 }
 
-@media (max-width: 767px) {
+// Ίδιο query με το κάτω μενού (shell.ts): κινητό, και κινητό οριζόντια.
+@media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
   :root {
     --bottom-space: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
     // Στο κινητό το σήμα μπαίνει ακριβώς πάνω από το κάτω μενού.
@@ -318,6 +319,15 @@ textarea.input {
   > * {
     flex: 1;
     min-width: 0;
+  }
+
+  // Σε πολύ στενές οθόνες τα πεδία μπαίνουν το ένα κάτω από το άλλο.
+  @media (max-width: 399px) {
+    flex-direction: column;
+
+    > * {
+      flex: none;
+    }
   }
 }
 
