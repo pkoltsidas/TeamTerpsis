@@ -38,6 +38,7 @@ export class AdminShell {
     { path: 'players', label: 'Ρόστερ' },
     { path: 'staff', label: 'Επιτελείο' },
     { path: 'users', label: 'Χρήστες' },
+    { path: 'subscriptions', label: 'Συνδρομές' },
     { path: 'about', label: 'Σύλλογος' },
   ];
 }

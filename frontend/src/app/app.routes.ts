@@ -18,6 +18,8 @@ export const routes: Routes = [
       { path: 'matches/:id', title: 'Αγώνας', loadComponent: () => import('./pages/match-detail').then((m) => m.MatchDetail) },
       { path: 'standings', title: 'Βαθμολογία', loadComponent: () => import('./pages/standings').then((m) => m.Standings) },
       { path: 'account', title: 'Ρυθμίσεις λογαριασμού', loadComponent: () => import('./pages/account').then((m) => m.Account) },
+      // Επιστροφή από τη Viva Wallet: /payment/success?t=… ή /payment/failure
+      { path: 'payment/:result', title: 'Πληρωμή συνδρομής', loadComponent: () => import('./pages/payment-result').then((m) => m.PaymentResult) },
       { path: 'about', title: 'Σύλλογος', loadComponent: () => import('./pages/about').then((m) => m.About) },
       { path: 'roster', title: 'Ρόστερ', loadComponent: () => import('./pages/roster').then((m) => m.Roster) },
       { path: 'roster/:id', title: 'Παίκτης', loadComponent: () => import('./pages/player').then((m) => m.PlayerPage) },
@@ -41,6 +43,7 @@ export const routes: Routes = [
       { path: 'players', title: 'Admin · Ρόστερ', loadComponent: () => import('./admin/admin-players').then((m) => m.AdminPlayers) },
       { path: 'staff', title: 'Admin · Επιτελείο', loadComponent: () => import('./admin/admin-staff').then((m) => m.AdminStaff) },
       { path: 'users', title: 'Admin · Χρήστες', loadComponent: () => import('./admin/admin-users').then((m) => m.AdminUsers) },
+      { path: 'subscriptions', title: 'Admin · Συνδρομές', loadComponent: () => import('./admin/admin-subscriptions').then((m) => m.AdminSubscriptions) },
     ],
   },
 

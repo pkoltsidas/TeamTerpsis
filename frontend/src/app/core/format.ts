@@ -80,3 +80,17 @@ export function errorMessage(e: unknown): string {
   }
   return 'Κάτι πήγε στραβά. Δοκίμασε ξανά.';
 }
+
+const euroFmt = new Intl.NumberFormat('el-GR', { style: 'currency', currency: 'EUR' });
+const longDateFmt = new Intl.DateTimeFormat('el-GR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** 1500 → «15,00 €» */
+export function euros(cents: number): string {
+  return euroFmt.format(cents / 100);
+}
+
+/** «2027-01-16» → «16 Ιανουαρίου 2027» (χωρίς μετατροπή ζώνης ώρας: είναι σκέτη ημερομηνία). */
+export function longDate(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return longDateFmt.format(new Date(y, m - 1, d));
+}

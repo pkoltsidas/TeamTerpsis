@@ -12,10 +12,12 @@ import {
   MatchDetails,
   MatchRequest,
   MatchStatus,
+  MySubscription,
   Player,
   PlayerRequest,
   StaffMember,
   StaffRequest,
+  SubscriptionOverview,
   Team,
   TeamRequest,
 } from './models';
@@ -43,7 +45,25 @@ export const URLS = {
   staff: `${API_BASE}/staff`,
   adminStaff: `${API_BASE}/admin/staff`,
   adminUsers: `${API_BASE}/admin/users`,
+  mySubscription: `${API_BASE}/me/subscription`,
+  adminSubscriptions: `${API_BASE}/admin/subscriptions`,
 };
+
+/** Η συνδρομή μου: η πληρωμή γίνεται στη σελίδα της Viva Wallet, όχι μέσα στο app. */
+@Injectable({ providedIn: 'root' })
+export class SubscriptionApi {
+  private readonly http = inject(HttpClient);
+
+  /** Επιστρέφει τη σελίδα πληρωμής της Viva, όπου πηγαίνει μετά ο browser. */
+  checkout(): Observable<{ checkoutUrl: string }> {
+    return this.http.post<{ checkoutUrl: string }>(`${URLS.mySubscription}/checkout`, {});
+  }
+
+  /** Μετά την επιστροφή από τη Viva: transactionId = το ?t= του URL. */
+  confirm(transactionId: string): Observable<MySubscription> {
+    return this.http.post<MySubscription>(`${URLS.mySubscription}/confirm`, { transactionId });
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class AdminApi {
@@ -134,5 +154,13 @@ export class AdminApi {
   // Χρήστες
   deleteUser(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/users/${id}`);
+  }
+
+  // Συνδρομές
+  setSubscriptionAmount(monthlyAmountCents: number): Observable<SubscriptionOverview> {
+    return this.http.put<SubscriptionOverview>(`${this.base}/subscriptions/settings`, { monthlyAmountCents });
+  }
+  addManualPayment(userId: string, months: number, note: string): Observable<SubscriptionOverview> {
+    return this.http.post<SubscriptionOverview>(`${this.base}/subscriptions/${userId}/manual`, { months, note });
   }
 }

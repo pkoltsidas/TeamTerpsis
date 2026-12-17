@@ -1,13 +1,17 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Observable, map } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { errorMessage } from '../core/format';
 import { Avatar } from '../shared/avatar';
+import { SubscriptionPanel } from './subscription-panel';
 
 /** Οι καρτέλες της σελίδας. */
-type Tab = 'profile' | 'security' | 'danger';
+type Tab = 'profile' | 'subscription' | 'security' | 'danger';
+/** Όσες ανοίγουν από το URL (η διαγραφή μόνο με κλικ). */
+const URL_TABS: Tab[] = ['profile', 'subscription', 'security'];
 
 /** Κάθε ενότητα έχει τα δικά της μηνύματα, ώστε να φαίνονται δίπλα στη φόρμα που τα προκάλεσε. */
 type Section = 'photo' | 'profile' | 'password' | 'delete';
@@ -20,10 +24,10 @@ const STRENGTH = [
   { label: 'Δυνατός', cls: 's4' },
 ];
 
-/** Ρυθμίσεις λογαριασμού: προφίλ (φωτογραφία, όνομα, email), ασφάλεια (κωδικός), διαγραφή. */
+/** Ρυθμίσεις λογαριασμού: προφίλ (φωτογραφία, όνομα, email), συνδρομή, ασφάλεια (κωδικός), διαγραφή. */
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, Avatar],
+  imports: [ReactiveFormsModule, Avatar, SubscriptionPanel],
   template: `
     <header class="page-header">
       <h1>Ρυθμίσεις λογαριασμού</h1>
@@ -55,6 +59,10 @@ const STRENGTH = [
             <button type="button" role="tab" [class.active]="tab() === 'profile'" [attr.aria-selected]="tab() === 'profile'" (click)="go('profile')">
               <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
               Προφίλ
+            </button>
+            <button type="button" role="tab" [class.active]="tab() === 'subscription'" [attr.aria-selected]="tab() === 'subscription'" (click)="go('subscription')">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></svg>
+              Συνδρομή
             </button>
             <button type="button" role="tab" [class.active]="tab() === 'security'" [attr.aria-selected]="tab() === 'security'" (click)="go('security')">
               <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
@@ -138,6 +146,10 @@ const STRENGTH = [
                   </button>
                 </div>
               </form>
+            }
+
+            @case ('subscription') {
+              <app-subscription-panel />
             }
 
             @case ('security') {
@@ -316,7 +328,9 @@ export class Account {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly tab = signal<Tab>('profile');
+  /** ?tab=subscription ανοίγει κατευθείαν μια καρτέλα (π.χ. μετά από πληρωμή). */
+  private readonly initialTab = inject(ActivatedRoute).snapshot.queryParamMap.get('tab') as Tab | null;
+  protected readonly tab = signal<Tab>(this.initialTab && URL_TABS.includes(this.initialTab) ? this.initialTab : 'profile');
   protected readonly busy = signal<Section | null>(null);
   protected readonly msg = signal<{ section: Section | null; ok: boolean; text: string }>({ section: null, ok: true, text: '' });
   protected readonly show = signal({ pcur: false, old: false, next: false });

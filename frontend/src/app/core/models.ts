@@ -325,3 +325,47 @@ export interface StaffRequest {
   photoUrl: string | null;
   active: boolean;
 }
+
+// ---------- Συνδρομή ----------
+// Ποσά σε λεπτά του ευρώ (1000 = 10,00 €). Ημερομηνίες συνδρομής ως «YYYY-MM-DD».
+
+export type PaymentMethod = 'VIVA' | 'MANUAL';
+
+export interface SubscriptionPayment {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  amountCents: number;
+  months: number;
+  method: PaymentMethod;
+  periodStart: string;
+  periodEnd: string;
+  paidAt: string;
+  note: string | null;
+}
+
+export interface MySubscription {
+  monthlyAmountCents: number;
+  /** Η τελευταία μέρα που καλύπτεται· null = δεν έχει πληρώσει ποτέ. */
+  paidUntil: string | null;
+  active: boolean;
+  /** Αν είναι ενεργή η πληρωμή με κάρτα (Viva Wallet). */
+  cardPayments: boolean;
+  payments: SubscriptionPayment[];
+}
+
+export interface MemberSubscription {
+  userId: string;
+  fullName: string;
+  email: string;
+  paidUntil: string | null;
+  active: boolean;
+}
+
+export interface SubscriptionOverview {
+  monthlyAmountCents: number;
+  cardPayments: boolean;
+  members: MemberSubscription[];
+  payments: SubscriptionPayment[];
+}
