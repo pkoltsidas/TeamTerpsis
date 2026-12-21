@@ -9,7 +9,9 @@ public enum MatchEventType {
     YELLOW_CARD("Κίτρινη κάρτα", false),
     RED_CARD("Κόκκινη κάρτα", false),
     /** Αλλαγή: player = αυτός που μπαίνει, otherPlayer = αυτός που βγαίνει. */
-    SUBSTITUTION("Αλλαγή", false);
+    SUBSTITUTION("Αλλαγή", false),
+    /** Ο τερματοφύλακας (player) της ομάδας του γεγονότος απέκρουσε πέναλτι. */
+    PENALTY_SAVED("Απόκρουση πέναλτι", false);
 
     private final String label;
     private final boolean goal;

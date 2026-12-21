@@ -116,7 +116,7 @@ class PlayerStatsFlowTest {
         // Αγώνας ΧΩΡΙΣ σύνθεση: 20' γκολ B · 70' αλλαγή C↔A
         // → A ξεκίνησε (βγήκε με αλλαγή) 70' · B ξεκίνησε (έβαλε γκολ) 90' · C μπήκε 20'
         String match2 = create("/api/admin/matches", """
-                {"homeTeamId":"%s","awayTeamId":"%s","kickoff":"2026-11-08T15:00:00","round":2}""".formatted(them, us));
+                {"homeTeamId":"%s","awayTeamId":"%s","kickoff":"2026-11-08T15:00:00","round":3}""".formatted(them, us));
         mvc.perform(put("/api/admin/matches/" + match2 + "/result").header("Authorization", admin)
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"homeScore":0,"awayScore":1}""")).andExpect(status().isOk());

@@ -179,11 +179,26 @@ class ApiFlowTest {
                         .content("""
                                 {"name":"Ομάδα Γ","ourTeam":false}"""))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
-        String other = id(mvc.perform(post("/api/admin/matches").header("Authorization", admin)
+        // Μία αγωνιστική: κάθε ομάδα μία φορά και το πολύ (ομάδες / 2) αγώνες
+        mvc.perform(post("/api/admin/matches").header("Authorization", admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"homeTeamId":"%s","awayTeamId":"%s","kickoff":"2026-12-14T17:00:00","round":9}""".formatted(them, third)))
+                .andExpect(status().isConflict());
+        String other = id(mvc.perform(post("/api/admin/matches").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"homeTeamId":"%s","awayTeamId":"%s","kickoff":"2026-12-14T17:00:00","round":10}""".formatted(them, third)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        // 3 ομάδες, 1 αγώνας: η αγωνιστική γέμισε και η ομάδα που περισσεύει έχει ρεπό
+        mvc.perform(get("/api/admin/rounds/10").header("Authorization", admin))
+                .andExpect(jsonPath("$.maxMatches").value(1))
+                .andExpect(jsonPath("$.bye.id").value(us));
+        mvc.perform(post("/api/admin/matches").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"homeTeamId":"%s","awayTeamId":"%s","kickoff":"2026-12-14T17:00:00","round":10}""".formatted(us, third)))
+                .andExpect(status().isConflict());
         mvc.perform(post("/api/admin/matches/" + other + "/events").header("Authorization", admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

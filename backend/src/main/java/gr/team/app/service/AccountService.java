@@ -29,13 +29,15 @@ public class AccountService {
     private final UserAvatarRepository avatars;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final RewardService rewards;
 
     public AccountService(AppUserRepository users, UserAvatarRepository avatars,
-                          PasswordEncoder encoder, JwtService jwt) {
+                          PasswordEncoder encoder, JwtService jwt, RewardService rewards) {
         this.users = users;
         this.avatars = avatars;
         this.encoder = encoder;
         this.jwt = jwt;
+        this.rewards = rewards;
     }
 
     /** Επιστρέφει νέο token: το token κρατάει το email, οπότε το παλιό παύει να ισχύει αν αλλάξει. */
@@ -102,6 +104,7 @@ public class AccountService {
             throw new IllegalArgumentException("Ο λογαριασμός admin δεν μπορεί να διαγραφεί από εδώ");
         }
         avatars.findById(u.getId()).ifPresent(avatars::delete);
+        rewards.forgetUser(u.getId());
         users.delete(u);
     }
 
@@ -113,6 +116,7 @@ public class AccountService {
             throw new IllegalArgumentException("Ο admin δεν μπορεί να αφαιρεθεί από εδώ");
         }
         avatars.findById(u.getId()).ifPresent(avatars::delete);
+        rewards.forgetUser(u.getId());
         users.delete(u);
     }
 

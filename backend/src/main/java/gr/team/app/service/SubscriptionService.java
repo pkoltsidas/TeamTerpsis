@@ -53,15 +53,18 @@ public class SubscriptionService {
     private final SubscriptionSettingsRepository settings;
     private final AppUserRepository users;
     private final VivaClient viva;
+    private final RewardService rewards;
     private final int defaultAmountCents;
     private final Clock clock;
 
     public SubscriptionService(PaymentRepository payments, SubscriptionSettingsRepository settings, AppUserRepository users,
-                               VivaClient viva, @Value("${app.subscription.default-amount-cents:1000}") int defaultAmountCents) {
+                               VivaClient viva, RewardService rewards,
+                               @Value("${app.subscription.default-amount-cents:1000}") int defaultAmountCents) {
         this.payments = payments;
         this.settings = settings;
         this.users = users;
         this.viva = viva;
+        this.rewards = rewards;
         this.defaultAmountCents = defaultAmountCents;
         this.clock = Clock.system(ZONE);
     }
@@ -137,8 +140,9 @@ public class SubscriptionService {
         AppUser u = users.findById(userId).orElseThrow(() -> new NotFoundException("Ο χρήστης " + userId + " δεν βρέθηκε"));
         Payment p = new Payment(u, monthlyAmountCents() * months, months, PaymentMethod.MANUAL);
         p.setNote(note == null || note.isBlank() ? null : note.trim());
-        extend(p, null);
+        boolean onTime = extend(p, null);
         payments.save(p);
+        rewards.onPaymentCompleted(p, onTime);
         return overview();
     }
 
@@ -157,16 +161,21 @@ public class SubscriptionService {
             log.error("Πληρωμή Viva {} με ποσό {} αντί για {}: δεν καταχωρήθηκε", tx.id(), tx.amountCents(), p.getAmountCents());
             throw new IllegalArgumentException("Το ποσό της πληρωμής δεν ταιριάζει. Επικοινώνησε με τον σύλλογο.");
         }
-        extend(p, tx.id());
+        rewards.onPaymentCompleted(p, extend(p, tx.id()));
         log.info("Συνδρομή: πληρωμή {} ({}) έως {}", p.getId(), p.getUserEmail(), p.getPeriodEnd());
     }
 
-    /** Οι μήνες ξεκινούν μετά την τρέχουσα συνδρομή, ή από σήμερα αν έχει λήξει. */
-    private void extend(Payment p, String transactionId) {
+    /**
+     * Οι μήνες ξεκινούν μετά την τρέχουσα συνδρομή, ή από σήμερα αν έχει λήξει.
+     * Επιστρέφει αν η πληρωμή έγινε στην ώρα της (πριν λήξει η συνδρομή, ή είναι η πρώτη): κερδίζει πόντους.
+     */
+    private boolean extend(Payment p, String transactionId) {
         LocalDate today = LocalDate.now(clock);
         LocalDate until = payments.paidUntil(p.getUserId()).orElse(null);
+        boolean onTime = until == null || !until.isBefore(today);
         LocalDate start = until != null && !until.isBefore(today) ? until.plusDays(1) : today;
         p.markPaid(transactionId, start, start.plusMonths(p.getMonths()).minusDays(1));
+        return onTime;
     }
 
     private boolean isActive(LocalDate paidUntil) {

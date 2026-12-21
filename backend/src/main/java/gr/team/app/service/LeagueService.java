@@ -34,11 +34,13 @@ public class LeagueService {
     private final TeamRepository teams;
     private final MatchRepository matches;
     private final StandingsService standings;
+    private final RewardService rewards;
 
-    public LeagueService(TeamRepository teams, MatchRepository matches, StandingsService standings) {
+    public LeagueService(TeamRepository teams, MatchRepository matches, StandingsService standings, RewardService rewards) {
         this.teams = teams;
         this.matches = matches;
         this.standings = standings;
+        this.rewards = rewards;
     }
 
     // ---------- Βαθμολογία ----------
@@ -83,12 +85,8 @@ public class LeagueService {
         for (Match m : matches.findAllByOrderByKickoffAsc()) {
             byRound.computeIfAbsent(m.getRound(), r -> new ArrayList<>()).add(m);
         }
-        return byRound.entrySet().stream()
-                .map(e -> new RoundResponse(e.getKey(),
-                        (int) e.getValue().stream().filter(m -> m.getStatus() == MatchStatus.FINISHED).count(),
-                        e.getValue().size(),
-                        e.getValue().stream().map(MatchResponse::from).toList()))
-                .toList();
+        List<Team> all = teams.findAllByOrderByNameAsc();
+        return byRound.entrySet().stream().map(e -> roundResponse(e.getKey(), e.getValue(), all)).toList();
     }
 
     /** Μόνο οι αριθμοί των αγωνιστικών και πόσοι αγώνες έχουν σκορ (χωρίς τους αγώνες). */
@@ -100,9 +98,18 @@ public class LeagueService {
 
     /** Οι αγώνες μίας αγωνιστικής (κενή λίστα αν δεν έχει ακόμα αγώνες). */
     public RoundResponse round(int round) {
-        List<Match> list = matches.findByRoundOrderByKickoffAsc(round);
+        return roundResponse(round, matches.findByRoundOrderByKickoffAsc(round), teams.findAllByOrderByNameAsc());
+    }
+
+    private static RoundResponse roundResponse(int round, List<Match> list, List<Team> all) {
         int finished = (int) list.stream().filter(m -> m.getStatus() == MatchStatus.FINISHED).count();
-        return new RoundResponse(round, finished, list.size(), list.stream().map(MatchResponse::from).toList());
+        int max = all.size() / 2;
+        TeamResponse bye = null;
+        if (all.size() % 2 == 1 && list.size() >= max) {
+            bye = all.stream().filter(t -> list.stream().noneMatch(m -> m.involves(t)))
+                    .findFirst().map(TeamResponse::from).orElse(null);
+        }
+        return new RoundResponse(round, finished, list.size(), max, bye, list.stream().map(MatchResponse::from).toList());
     }
 
     // ---------- Ομάδες ----------
@@ -160,6 +167,7 @@ public class LeagueService {
     public MatchResponse createMatch(MatchRequest req) {
         Match m = new Match(team(req.homeTeamId()), team(req.awayTeamId()), req.kickoff(), req.venue(), req.round());
         checkDifferentTeams(m);
+        checkRound(m);
         return MatchResponse.from(matches.save(m));
     }
 
@@ -173,6 +181,8 @@ public class LeagueService {
         m.setKickoff(req.kickoff());
         m.setVenue(req.venue());
         m.setRound(req.round());
+        checkRound(m);
+        rewards.syncCleanSheet(m); // άλλαξε η ώρα: μετράει ο αγαπημένος της νέας σέντρας
         return MatchResponse.from(m);
     }
 
@@ -182,6 +192,7 @@ public class LeagueService {
     public MatchResponse recordResult(String id, ResultRequest req) {
         Match m = match(id);
         m.recordResult(req.homeScore(), req.awayScore());
+        rewards.syncCleanSheet(m);
         return MatchResponse.from(m);
     }
 
@@ -191,6 +202,7 @@ public class LeagueService {
     public MatchResponse changeStatus(String id, MatchStatus status) {
         Match m = match(id);
         m.clearResult(status);
+        rewards.syncCleanSheet(m); // χωρίς σκορ δεν υπάρχει ανέπαφη εστία
         return MatchResponse.from(m);
     }
 
@@ -198,6 +210,7 @@ public class LeagueService {
     @EvictLeagueCaches
     public void deleteMatch(String id) {
         matches.delete(match(id));
+        rewards.revokeMatch(id); // φεύγουν και οι πόντοι από τα γκολ του
     }
 
     // ---------- Βοηθητικά ----------
@@ -208,6 +221,28 @@ public class LeagueService {
 
     private Match match(String id) {
         return matches.findById(id).orElseThrow(() -> new NotFoundException("Ο αγώνας " + id + " δεν βρέθηκε"));
+    }
+
+    /**
+     * Μια αγωνιστική χωράει το πολύ (ομάδες / 2) αγώνες και κάθε ομάδα παίζει μία φορά σε αυτήν.
+     * Με μονό αριθμό ομάδων, η ομάδα που περισσεύει έχει ρεπό.
+     */
+    private void checkRound(Match m) {
+        List<Match> others = matches.findByRoundOrderByKickoffAsc(m.getRound()).stream()
+                .filter(o -> m.getId() == null || !o.getId().equals(m.getId()))
+                .toList();
+        for (Team t : List.of(m.getHomeTeam(), m.getAwayTeam())) {
+            if (others.stream().anyMatch(o -> o.involves(t))) {
+                throw new ConflictException("Η ομάδα " + t.getName() + " έχει ήδη αγώνα στην " + m.getRound() + "η αγωνιστική");
+            }
+        }
+        long teamCount = teams.count();
+        long max = teamCount / 2;
+        if (others.size() >= max) {
+            throw new ConflictException("Η " + m.getRound() + "η αγωνιστική έχει ήδη " + others.size()
+                    + (others.size() == 1 ? " αγώνα" : " αγώνες") + ": με " + teamCount + " ομάδες χωράνε το πολύ " + max
+                    + " ανά αγωνιστική" + (teamCount % 2 == 1 ? " (η ομάδα που περισσεύει έχει ρεπό)" : ""));
+        }
     }
 
     private static void checkDifferentTeams(Match m) {

@@ -43,8 +43,13 @@ public final class LeagueDtos {
             @NotNull @Min(0) Integer awayScore
     ) { }
 
-    /** Μία αγωνιστική με όλους τους αγώνες της· finished = πόσοι έχουν ήδη σκορ. */
-    public record RoundResponse(int round, int finished, int total, java.util.List<MatchResponse> matches) { }
+    /**
+     * Μία αγωνιστική με όλους τους αγώνες της· finished = πόσοι έχουν ήδη σκορ.
+     * maxMatches = πόσοι αγώνες χωράνε (ομάδες / 2). bye = η ομάδα που έχει ρεπό
+     * (μόνο με μονό αριθμό ομάδων και όταν η αγωνιστική έχει όλους τους αγώνες της).
+     */
+    public record RoundResponse(int round, int finished, int total, int maxMatches, TeamResponse bye,
+                                java.util.List<MatchResponse> matches) { }
 
     /** Μία αγωνιστική χωρίς τους αγώνες της: για τη λίστα αγωνιστικών. */
     public record RoundSummary(int round, int finished, int total) { }

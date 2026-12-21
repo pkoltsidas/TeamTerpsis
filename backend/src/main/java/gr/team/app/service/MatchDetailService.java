@@ -33,11 +33,13 @@ public class MatchDetailService {
     private final MatchRepository matches;
     private final TeamRepository teams;
     private final PlayerRepository players;
+    private final RewardService rewards;
 
-    public MatchDetailService(MatchRepository matches, TeamRepository teams, PlayerRepository players) {
+    public MatchDetailService(MatchRepository matches, TeamRepository teams, PlayerRepository players, RewardService rewards) {
         this.matches = matches;
         this.teams = teams;
         this.players = players;
+        this.rewards = rewards;
     }
 
     @Cacheable(cacheNames = CacheConfig.MATCH_DETAILS, key = "#matchId")
@@ -72,6 +74,10 @@ public class MatchDetailService {
                 if (!hasPlayer) throw new IllegalArgumentException("Διάλεξε τον παίκτη που πήρε την κάρτα");
                 if (hasOther) throw new IllegalArgumentException("Η κάρτα έχει μόνο έναν παίκτη");
             }
+            case PENALTY_SAVED -> {
+                if (!hasPlayer) throw new IllegalArgumentException("Διάλεξε τον τερματοφύλακα που απέκρουσε το πέναλτι");
+                if (hasOther) throw new IllegalArgumentException("Η απόκρουση πέναλτι έχει μόνο έναν παίκτη");
+            }
             case OWN_GOAL -> {
                 if (hasOther) throw new IllegalArgumentException("Το αυτογκόλ δεν έχει ασίστ");
             }
@@ -82,6 +88,8 @@ public class MatchDetailService {
         m.getEvents().add(e);
         m.getEvents().sort(Comparator.comparingInt(MatchEvent::getMinute));
         matches.flush(); // για να πάρει id το νέο γεγονός πριν το επιστρέψουμε
+        rewards.onEventAdded(m, e); // πόντοι σε όσους έχουν αγαπημένο τον σκόρερ / τον παίκτη της ασίστ / τον τερματοφύλακα
+        if (e.getType() == MatchEventType.SUBSTITUTION) rewards.syncCleanSheet(m); // μπήκε τερματοφύλακας;
         return toDetails(m);
     }
 
@@ -91,6 +99,8 @@ public class MatchDetailService {
         Match m = ourMatch(matchId);
         boolean removed = m.getEvents().removeIf(e -> Objects.equals(e.getId(), eventId));
         if (!removed) throw new NotFoundException("Το γεγονός " + eventId + " δεν βρέθηκε σε αυτόν τον αγώνα");
+        rewards.revokeEvent(eventId);
+        rewards.syncCleanSheet(m);
         return toDetails(m);
     }
 
@@ -117,6 +127,7 @@ public class MatchDetailService {
         for (LineupSlot s : req.starters()) m.getLineup().add(new LineupEntry(m, player(s.playerId()), true, s.number()));
         for (LineupSlot s : req.bench()) m.getLineup().add(new LineupEntry(m, player(s.playerId()), false, s.number()));
         matches.flush();
+        rewards.syncCleanSheet(m); // ο βασικός τερματοφύλακας παίρνει τους πόντους της ανέπαφης εστίας
         return toDetails(m);
     }
 
