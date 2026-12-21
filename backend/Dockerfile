@@ -9,7 +9,7 @@ RUN mvn -q -B package -DskipTests
 # ---- Εκτέλεση: μόνο JRE ----
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --no-create-home app
+RUN useradd --system --no-create-home app && mkdir -p /app/logs && chown app /app/logs
 COPY --from=build /app/target/*.jar app.jar
 USER app
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"

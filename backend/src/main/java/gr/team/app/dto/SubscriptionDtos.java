@@ -2,6 +2,7 @@ package gr.team.app.dto;
 
 import gr.team.app.model.Payment;
 import gr.team.app.model.PaymentMethod;
+import gr.team.app.model.PaymentStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -16,12 +17,14 @@ public final class SubscriptionDtos {
 
     private SubscriptionDtos() { }
 
-    /** Μία ολοκληρωμένη πληρωμή. */
+    /** Μία ολοκληρωμένη πληρωμή (PAID), ή ακυρωμένη (REFUNDED) στη λίστα του admin. */
     public record PaymentResponse(String id, String userId, String userName, String userEmail, int amountCents, int months,
-                                  PaymentMethod method, LocalDate periodStart, LocalDate periodEnd, Instant paidAt, String note) {
+                                  PaymentMethod method, PaymentStatus status, LocalDate periodStart, LocalDate periodEnd,
+                                  Instant paidAt, Instant refundedAt, String note) {
         public static PaymentResponse from(Payment p) {
             return new PaymentResponse(p.getId(), p.getUserId(), p.getUserName(), p.getUserEmail(), p.getAmountCents(),
-                    p.getMonths(), p.getMethod(), p.getPeriodStart(), p.getPeriodEnd(), p.getPaidAt(), p.getNote());
+                    p.getMonths(), p.getMethod(), p.getStatus(), p.getPeriodStart(), p.getPeriodEnd(), p.getPaidAt(),
+                    p.getRefundedAt(), p.getNote());
         }
     }
 

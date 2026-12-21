@@ -335,6 +335,8 @@ export interface StaffRequest {
 // Ποσά σε λεπτά του ευρώ (1000 = 10,00 €). Ημερομηνίες συνδρομής ως «YYYY-MM-DD».
 
 export type PaymentMethod = 'VIVA' | 'MANUAL';
+/** REFUNDED: ο admin την ακύρωσε (επιστροφή χρημάτων)· φαίνεται μόνο στη λίστα του admin. */
+export type PaymentStatus = 'PAID' | 'REFUNDED';
 
 export interface SubscriptionPayment {
   id: string;
@@ -344,10 +346,31 @@ export interface SubscriptionPayment {
   amountCents: number;
   months: number;
   method: PaymentMethod;
+  status: PaymentStatus;
   periodStart: string;
   periodEnd: string;
   paidAt: string;
+  refundedAt: string | null;
   note: string | null;
+}
+
+/** Μία εγγραφή στο ιστορικό (audit) μιας πληρωμής. Τα μυστικά έχουν ήδη κρυφτεί (***) από το backend. */
+export interface PaymentAuditEntry {
+  id: string;
+  at: string;
+  direction: 'OUTBOUND' | 'INBOUND' | 'INTERNAL';
+  kind: string;
+  paymentId: string | null;
+  orderCode: number | null;
+  transactionId: string | null;
+  request: { method: string; url: string; headers: Record<string, string> | null; body: unknown } | null;
+  response: { status: number | null; headers: Record<string, string> | null; body: unknown } | null;
+  durationMs: number | null;
+  error: { type: string; message: string } | null;
+  outcome: string | null;
+  details: Record<string, unknown> | null;
+  clientIp: string | null;
+  correlationId: string | null;
 }
 
 export interface MySubscription {
@@ -423,7 +446,7 @@ export interface Redemption {
   resolvedAt: string | null;
 }
 
-export type PointReason = 'GOAL' | 'ASSIST' | 'CLEAN_SHEET' | 'PENALTY_SAVE' | 'ON_TIME_PAYMENT' | 'REDEMPTION' | 'ADJUSTMENT';
+export type PointReason = 'GOAL' | 'ASSIST' | 'CLEAN_SHEET' | 'PENALTY_SAVE' | 'ON_TIME_PAYMENT' | 'PAYMENT_REFUNDED' | 'REDEMPTION' | 'ADJUSTMENT';
 
 export interface PointEntry {
   id: string;

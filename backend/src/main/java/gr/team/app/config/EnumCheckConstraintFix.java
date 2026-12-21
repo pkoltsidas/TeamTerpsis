@@ -28,7 +28,8 @@ public class EnumCheckConstraintFix implements ApplicationRunner {
     /** [πίνακας, στήλη] με enum που αποκτά νέες τιμές. */
     private static final List<String[]> COLUMNS = List.of(
             new String[]{"match_events", "event_type"},
-            new String[]{"point_entries", "reason"});
+            new String[]{"point_entries", "reason"},
+            new String[]{"payments", "status"});
 
     private final DataSource dataSource;
     private final JdbcTemplate jdbc;

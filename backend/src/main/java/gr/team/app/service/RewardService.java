@@ -223,6 +223,21 @@ public class RewardService {
                 "Συνδρομή στην ώρα της · " + months).forPayment(p.getId()));
     }
 
+    /**
+     * Ο admin ακύρωσε μια πληρωμή: αντίστροφη εγγραφή για όσους πόντους είχε δώσει, ώστε ο χρήστης να βλέπει
+     * στο ιστορικό του γιατί έφυγαν. Το υπόλοιπο μπορεί να βγει αρνητικό, αν τους έχει ήδη ξοδέψει.
+     * Επιστρέφει πόσοι πόντοι αφαιρέθηκαν.
+     */
+    @Transactional
+    public int onPaymentRefunded(Payment p) {
+        int given = entries.pointsForPayment(p.getId());
+        if (given <= 0) return 0;
+        entries.save(new PointEntry(p.getUserId(), -given, PointReason.PAYMENT_REFUNDED,
+                "Ακύρωση πληρωμής συνδρομής · " + (p.getMonths() == 1 ? "1 μήνας" : p.getMonths() + " μήνες")).forPayment(p.getId()));
+        log.info("Πόντοι: -{} από {} (ακύρωση πληρωμής {})", given, p.getUserEmail(), p.getId());
+        return given;
+    }
+
     /** Διαγραφή λογαριασμού: φεύγουν πόντοι, αγαπημένοι και αιτήματα. */
     @Transactional
     public void forgetUser(String userId) {

@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminApi, URLS } from '../core/api.service';
 import { errorMessage, euros, longDate, shortDate } from '../core/format';
-import { MemberSubscription, SubscriptionOverview } from '../core/models';
+import { MemberSubscription, PaymentAuditEntry, SubscriptionOverview, SubscriptionPayment } from '../core/models';
 
 type Filter = 'all' | 'active' | 'expired' | 'never';
 
@@ -15,7 +15,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'never', label: 'Ποτέ' },
 ];
 
-/** Συνδρομές: ποιος έχει πληρώσει, μηνιαίο ποσό, καταχώρηση πληρωμής με μετρητά, πρόσφατες πληρωμές. */
+/** Συνδρομές: ποιος έχει πληρώσει, μηνιαίο ποσό, καταχώρηση πληρωμής με μετρητά, πρόσφατες πληρωμές και ακύρωσή τους. */
 @Component({
   selector: 'app-admin-subscriptions',
   imports: [ReactiveFormsModule],
@@ -98,13 +98,54 @@ const FILTERS: { key: Filter; label: string }[] = [
       @for (p of data.value()?.payments ?? []; track p.id) {
         <div class="list-row">
           <div class="info">
-            <span class="name">{{ p.userName }} · {{ euros(p.amountCents) }}</span>
+            <span class="name">
+              {{ p.userName }} · {{ euros(p.amountCents) }}
+              @if (p.status === 'REFUNDED') { <span class="badge badge-LOSS">ΑΚΥΡΩΘΗΚΕ</span> }
+            </span>
             <span class="muted small">
               {{ shortDate(p.paidAt) }} · {{ p.method === 'VIVA' ? 'Κάρτα (Viva)' : 'Μετρητά / έμβασμα' }}
               · {{ longDate(p.periodStart) }} – {{ longDate(p.periodEnd) }}
             </span>
             @if (p.note) { <span class="muted small">{{ p.note }}</span> }
+            @if (p.refundedAt) { <span class="muted small">Ακυρώθηκε στις {{ shortDate(p.refundedAt) }}</span> }
           </div>
+          <div class="row-actions">
+            <button class="btn btn-small btn-ghost" type="button" (click)="toggleAudit(p)" [attr.aria-expanded]="auditFor() === p.id">
+              Ιστορικό
+            </button>
+            @if (p.status === 'PAID') {
+              <button class="btn btn-small btn-ghost" type="button" (click)="refund(p)" [disabled]="busy()">Ακύρωση</button>
+            }
+          </div>
+          @if (auditFor() === p.id) {
+            <div class="audit">
+              @if (auditError()) {
+                <p class="error-box" role="alert">{{ auditError() }}</p>
+              } @else if (audit() === null) {
+                <p class="muted small">Φόρτωση…</p>
+              } @else {
+                @for (e of audit(); track e.id) {
+                  <details class="audit-entry">
+                    <summary>
+                      <span class="mono">{{ clock(e.at) }}</span>
+                      <strong>{{ e.kind }}</strong>
+                      @if (e.response?.status) { <span class="badge" [class.badge-LOSS]="e.response!.status! >= 400">{{ e.response!.status }}</span> }
+                      @if (e.outcome) { <span class="badge badge-muted">{{ e.outcome }}</span> }
+                      @if (e.durationMs !== null) { <span class="muted small">{{ e.durationMs }} ms</span> }
+                      @if (e.error) { <span class="badge badge-LOSS">{{ e.error.type }}</span> }
+                    </summary>
+                    @if (e.error) { <p class="small">{{ e.error.message }}</p> }
+                    @if (e.details) { <p class="muted small">Λεπτομέρειες</p><pre>{{ pretty(e.details) }}</pre> }
+                    @if (e.request) { <p class="muted small">Αίτημα · {{ e.request.method }} {{ e.request.url }}</p><pre>{{ pretty(e.request) }}</pre> }
+                    @if (e.response) { <p class="muted small">Απάντηση</p><pre>{{ pretty(e.response) }}</pre> }
+                    <p class="muted small">{{ e.direction }}{{ e.clientIp ? ' · IP ' + e.clientIp : '' }} · {{ e.correlationId }}</p>
+                  </details>
+                } @empty {
+                  <p class="muted small">Καμία εγγραφή (οι πληρωμές πριν από την καταγραφή δεν έχουν ιστορικό).</p>
+                }
+              }
+            </div>
+          }
         </div>
       } @empty {
         <p class="empty">Δεν υπάρχουν πληρωμές ακόμα.</p>
@@ -116,6 +157,11 @@ const FILTERS: { key: Filter; label: string }[] = [
     .list-row { flex-wrap: wrap; }
     .manual { flex-basis: 100%; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
     .segmented { overflow-x: auto; }
+    .audit { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .audit-entry { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+    .audit-entry summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; cursor: pointer; }
+    .audit-entry pre { overflow-x: auto; font-size: 12px; background: var(--surface-2, rgba(127, 127, 127, 0.08)); padding: 8px; border-radius: 6px; margin: 4px 0; }
+    .mono { font-family: ui-monospace, monospace; font-size: 12px; }
     .segmented button { flex-shrink: 0; padding: 0 10px; }
   `,
 })
@@ -129,6 +175,10 @@ export class AdminSubscriptions {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly done = signal('');
+  /** Ιστορικό (audit): ποια πληρωμή είναι ανοιχτή και οι εγγραφές της (null = φορτώνει). */
+  protected readonly auditFor = signal<string | null>(null);
+  protected readonly audit = signal<PaymentAuditEntry[] | null>(null);
+  protected readonly auditError = signal('');
 
   protected readonly filters = FILTERS;
   protected readonly monthOptions = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -195,6 +245,51 @@ export class AdminSubscriptions {
     this.run(this.api.addManualPayment(m.userId, months, note.trim()), `Καταχωρήθηκε πληρωμή ${total} για ${m.fullName}.`, () =>
       this.manualFor.set(null),
     );
+  }
+
+  protected toggleAudit(p: SubscriptionPayment): void {
+    if (this.auditFor() === p.id) {
+      this.auditFor.set(null);
+      return;
+    }
+    this.auditFor.set(p.id);
+    this.audit.set(null);
+    this.auditError.set('');
+    this.api.paymentAudit(p.id).subscribe({
+      next: (entries) => {
+        if (this.auditFor() === p.id) this.audit.set(entries);
+      },
+      error: (e) => {
+        if (this.auditFor() === p.id) this.auditError.set(errorMessage(e));
+      },
+    });
+  }
+
+  /** Ώρα με δευτερόλεπτα (ώρα Ελλάδας), για να φαίνεται η σειρά των γεγονότων. */
+  protected clock(iso: string): string {
+    return new Date(iso).toLocaleString('el-GR', {
+      timeZone: 'Europe/Athens', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+    });
+  }
+
+  protected pretty(value: unknown): string {
+    return JSON.stringify(value, null, 2);
+  }
+
+  /** Ακύρωση πληρωμής: η συνδρομή και οι πόντοι της αφαιρούνται· τα χρήματα επιστρέφονται χωριστά. */
+  protected refund(p: SubscriptionPayment): void {
+    const amount = euros(p.amountCents);
+    const where = p.method === 'VIVA' ? 'από τον λογαριασμό της Viva' : 'χωριστά (μετρητά / έμβασμα)';
+    if (
+      !confirm(
+        `Ακύρωση πληρωμής ${amount} του μέλους ${p.userName};\n\n` +
+          `Η πληρωμή δεν θα μετράει πια στη συνδρομή και θα αφαιρεθούν οι πόντοι που έδωσε.\n` +
+          `Η επιστροφή των χρημάτων ΔΕΝ γίνεται από εδώ: κάν' την ${where}.`,
+      )
+    ) {
+      return;
+    }
+    this.run(this.api.refundPayment(p.id), `Ακυρώθηκε η πληρωμή ${amount} του μέλους ${p.userName}.`);
   }
 
   private run(call: ReturnType<AdminApi['setSubscriptionAmount']>, success: string, after?: () => void): void {

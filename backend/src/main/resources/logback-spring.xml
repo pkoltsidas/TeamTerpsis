@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Τα logs του app όπως πριν (κονσόλα, docker compose logs backend), συν ένα αρχείο μόνο για τις πληρωμές:
+  logs/payments.log, σε JSON (μία γραμμή ανά γεγονός, με paymentId / orderCode / transactionId / correlationId),
+  ένα αρχείο ανά μέρα, 90 μέρες. Οι γραμμές πληρωμών βγαίνουν και στην κονσόλα.
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <springProperty name="PAYMENTS_LOG_DIR" source="app.payments.log-dir" defaultValue="logs"/>
+
+    <appender name="PAYMENTS_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${PAYMENTS_LOG_DIR}/payments.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${PAYMENTS_LOG_DIR}/payments-%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>90</maxHistory>
+            <!-- Δίχτυ ασφαλείας για τον δίσκο, αν κάποιος βομβαρδίσει το webhook -->
+            <totalSizeCap>2GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+            <format>logstash</format>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <logger name="payments" level="INFO">
+        <appender-ref ref="PAYMENTS_FILE"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

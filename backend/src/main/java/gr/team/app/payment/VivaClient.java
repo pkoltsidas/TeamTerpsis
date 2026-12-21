@@ -1,9 +1,13 @@
 package gr.team.app.payment;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import gr.team.app.audit.PaymentAudit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -17,6 +21,9 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
@@ -29,9 +36,15 @@ import java.util.regex.Pattern;
  * <p>
  * Ρυθμίσεις (στο .env): VIVA_ENV (demo / live), VIVA_CLIENT_ID, VIVA_CLIENT_SECRET, VIVA_SOURCE_CODE,
  * και για το webhook VIVA_MERCHANT_ID, VIVA_API_KEY. Χωρίς αυτά οι πληρωμές με κάρτα είναι απενεργοποιημένες.
+ * <p>
+ * <b>VIVA_ENV=fake</b> (μόνο για τοπικές δοκιμές, ποτέ σε server): καμία κλήση στη Viva. Η «σελίδα πληρωμής»
+ * είναι η {@code /api/payments/fake/checkout} (βλ. FakeVivaController) και τα transactions κρατιούνται στη μνήμη.
+ * Από εκεί και πέρα η ροή του app είναι ακριβώς η ίδια (Success URL → confirm → complete).
  */
 @Component
 public class VivaClient {
+
+    private static final Logger log = LoggerFactory.getLogger(VivaClient.class);
 
     /** Τα transaction ids της Viva είναι GUID: δεν δεχόμαστε τίποτα άλλο (μπαίνει στο URL). */
     private static final Pattern TRANSACTION_ID = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
@@ -49,16 +62,30 @@ public class VivaClient {
     private String token;
     private Instant tokenExpires = Instant.EPOCH;
 
+    /** VIVA_ENV=fake: ψεύτικη Viva στη μνήμη, για τοπικές δοκιμές. */
+    private final boolean fake;
+    /** fake: orderCode → ποσό σε λεπτά. Οι κωδικοί ξεκινούν από την ώρα εκκίνησης, για να μη συμπέσουν με παλιούς. */
+    private final Map<Long, Integer> fakeOrders = new ConcurrentHashMap<>();
+    private final Map<String, VivaTransaction> fakeTransactions = new ConcurrentHashMap<>();
+    private final AtomicLong fakeOrderCodes = new AtomicLong(System.currentTimeMillis());
+
     public VivaClient(@Value("${app.viva.environment:demo}") String environment,
                       @Value("${app.viva.client-id:}") String clientId,
                       @Value("${app.viva.client-secret:}") String clientSecret,
                       @Value("${app.viva.source-code:}") String sourceCode,
                       @Value("${app.viva.merchant-id:}") String merchantId,
-                      @Value("${app.viva.api-key:}") String apiKey) {
+                      @Value("${app.viva.api-key:}") String apiKey,
+                      @Value("${app.viva.accounts-url:}") String accountsUrl,
+                      @Value("${app.viva.api-url:}") String apiUrl,
+                      @Value("${app.viva.web-url:}") String webUrl,
+                      PaymentAudit audit) {
         boolean live = "live".equalsIgnoreCase(environment.trim());
-        this.accountsUrl = live ? "https://accounts.vivapayments.com" : "https://demo-accounts.vivapayments.com";
-        this.apiUrl = live ? "https://api.vivapayments.com" : "https://demo-api.vivapayments.com";
-        this.webUrl = live ? "https://www.vivapayments.com" : "https://demo.vivapayments.com";
+        this.fake = "fake".equalsIgnoreCase(environment.trim());
+        if (fake) log.warn("VIVA_ENV=fake: ΨΕΥΤΙΚΕΣ πληρωμές με κάρτα, μόνο για τοπικές δοκιμές. Ποτέ σε server!");
+        // Τα *-url υπάρχουν μόνο για τα tests (ψεύτικος server της Viva)· κανονικά βγαίνουν από το VIVA_ENV.
+        this.accountsUrl = or(accountsUrl, live ? "https://accounts.vivapayments.com" : "https://demo-accounts.vivapayments.com");
+        this.apiUrl = or(apiUrl, live ? "https://api.vivapayments.com" : "https://demo-api.vivapayments.com");
+        this.webUrl = or(webUrl, live ? "https://www.vivapayments.com" : "https://demo.vivapayments.com");
         this.clientId = clientId.trim();
         this.clientSecret = clientSecret.trim();
         this.sourceCode = sourceCode.trim();
@@ -68,17 +95,27 @@ public class VivaClient {
         SimpleClientHttpRequestFactory timeouts = new SimpleClientHttpRequestFactory();
         timeouts.setConnectTimeout(Duration.ofSeconds(5));
         timeouts.setReadTimeout(Duration.ofSeconds(15));
-        this.http = RestClient.builder().requestFactory(timeouts).build();
+        // Buffering: ο interceptor του audit διαβάζει το body της απάντησης και μένει διαθέσιμο και για εμάς
+        this.http = RestClient.builder()
+                .requestFactory(new BufferingClientHttpRequestFactory(timeouts))
+                .requestInterceptor(new VivaAuditInterceptor(audit))
+                .build();
     }
 
     /** Αν λείπουν τα κλειδιά, το app δουλεύει κανονικά αλλά χωρίς πληρωμή με κάρτα. */
     public boolean isConfigured() {
+        if (fake) return true;
         return !clientId.isEmpty() && !clientSecret.isEmpty() && !sourceCode.isEmpty();
     }
 
     /** Νέα παραγγελία· επιστρέφει τον κωδικό της (orderCode). Το ποσό πηγαίνει σε λεπτά του ευρώ. */
     public long createOrder(int amountCents, String email, String fullName, String description, String reference) {
         requireConfigured();
+        if (fake) {
+            long code = fakeOrderCodes.incrementAndGet();
+            fakeOrders.put(code, amountCents);
+            return code;
+        }
         Map<String, Object> customer = new LinkedHashMap<>();
         customer.put("email", email);
         customer.put("fullName", fullName);
@@ -106,6 +143,8 @@ public class VivaClient {
 
     /** Η σελίδα πληρωμής της Viva για την παραγγελία. */
     public String checkoutUrl(long orderCode) {
+        // Σχετικό URL: τοπικά το ng serve προωθεί το /api στο backend
+        if (fake) return "/api/payments/fake/checkout?ref=" + orderCode;
         return webUrl + "/web/checkout?ref=" + orderCode;
     }
 
@@ -113,6 +152,7 @@ public class VivaClient {
     public Optional<VivaTransaction> transaction(String transactionId) {
         requireConfigured();
         if (transactionId == null || !TRANSACTION_ID.matcher(transactionId).matches()) return Optional.empty();
+        if (fake) return Optional.ofNullable(fakeTransactions.get(transactionId.toLowerCase()));
         try {
             JsonNode t = http.get().uri(apiUrl + "/checkout/v2/transactions/{id}", transactionId)
                     .headers(h -> h.setBearerAuth(accessToken()))
@@ -139,6 +179,25 @@ public class VivaClient {
         return Optional.ofNullable(res).map(r -> r.path("Key").asText(null));
     }
 
+    // ---------- Ψεύτικη Viva (VIVA_ENV=fake) ----------
+
+    public boolean isFake() {
+        return fake;
+    }
+
+    /** fake: το ποσό της παραγγελίας (κενό αν δεν υπάρχει). */
+    public Optional<Integer> fakeOrderAmount(long orderCode) {
+        return fake ? Optional.ofNullable(fakeOrders.get(orderCode)) : Optional.empty();
+    }
+
+    /** fake: «πληρώνει» την παραγγελία με το ποσό που δίνεται και επιστρέφει το transaction id. */
+    public String fakePay(long orderCode, int amountCents) {
+        if (!fake || !fakeOrders.containsKey(orderCode)) throw new IllegalArgumentException("Η παραγγελία δεν βρέθηκε");
+        String id = UUID.randomUUID().toString();
+        fakeTransactions.put(id, new VivaTransaction(id, orderCode, "F", amountCents));
+        return id;
+    }
+
     // ---------- Βοηθητικά ----------
 
     /** OAuth2 (client credentials). Το token κρατιέται μέχρι λίγο πριν λήξει. */
@@ -156,6 +215,10 @@ public class VivaClient {
         token = res.get("access_token").asText();
         tokenExpires = Instant.now().plusSeconds(Math.max(60, res.path("expires_in").asLong(3600) - 60));
         return token;
+    }
+
+    private static String or(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value.trim().replaceAll("/+$", "");
     }
 
     private void requireConfigured() {

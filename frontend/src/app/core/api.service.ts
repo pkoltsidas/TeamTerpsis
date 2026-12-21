@@ -14,6 +14,7 @@ import {
   MatchStatus,
   MyRewards,
   MySubscription,
+  PaymentAuditEntry,
   Player,
   PlayerRequest,
   StaffMember,
@@ -185,6 +186,14 @@ export class AdminApi {
   }
   addManualPayment(userId: string, months: number, note: string): Observable<SubscriptionOverview> {
     return this.http.post<SubscriptionOverview>(`${this.base}/subscriptions/${userId}/manual`, { months, note });
+  }
+  /** Ακύρωση πληρωμής (επιστροφή χρημάτων): τα χρήματα επιστρέφονται χωριστά, από τη Viva. */
+  refundPayment(paymentId: string): Observable<SubscriptionOverview> {
+    return this.http.post<SubscriptionOverview>(`${this.base}/subscriptions/payments/${paymentId}/refund`, {});
+  }
+  /** Το ιστορικό (audit) μιας πληρωμής, με χρονική σειρά. */
+  paymentAudit(paymentId: string): Observable<PaymentAuditEntry[]> {
+    return this.http.get<PaymentAuditEntry[]>(`${this.base}/subscriptions/payments/${paymentId}/audit`);
   }
 
   // Επιβραβεύσεις

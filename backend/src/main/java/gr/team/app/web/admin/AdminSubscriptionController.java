@@ -1,5 +1,6 @@
 package gr.team.app.web.admin;
 
+import gr.team.app.audit.PaymentAuditEntry;
 import gr.team.app.dto.SubscriptionDtos.AdminOverview;
 import gr.team.app.dto.SubscriptionDtos.ManualPaymentRequest;
 import gr.team.app.dto.SubscriptionDtos.SettingsRequest;
@@ -7,7 +8,9 @@ import gr.team.app.service.SubscriptionService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-/** Ο admin βλέπει ποιος έχει πληρώσει, αλλάζει το μηνιαίο ποσό και καταχωρεί πληρωμές με μετρητά. */
+import java.util.List;
+
+/** Ο admin βλέπει ποιος έχει πληρώσει, αλλάζει το μηνιαίο ποσό, καταχωρεί πληρωμές με μετρητά και ακυρώνει πληρωμές. */
 @RestController
 @RequestMapping("/api/admin/subscriptions")
 public class AdminSubscriptionController {
@@ -31,5 +34,17 @@ public class AdminSubscriptionController {
     @PostMapping("/{userId}/manual")
     public AdminOverview manual(@PathVariable String userId, @Valid @RequestBody ManualPaymentRequest req) {
         return subscriptions.addManual(userId, req.months(), req.note());
+    }
+
+    /** Το ιστορικό (audit) μιας πληρωμής: κλήσεις στη Viva, webhooks, αποφάσεις, με χρονική σειρά. */
+    @GetMapping("/payments/{paymentId}/audit")
+    public List<PaymentAuditEntry> audit(@PathVariable String paymentId) {
+        return subscriptions.audit(paymentId);
+    }
+
+    /** Ακύρωση πληρωμής για επιστροφή χρημάτων (τα χρήματα επιστρέφονται χωριστά, από τη Viva). */
+    @PostMapping("/payments/{paymentId}/refund")
+    public AdminOverview refund(@PathVariable String paymentId) {
+        return subscriptions.refund(paymentId);
     }
 }

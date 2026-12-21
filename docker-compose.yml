@@ -25,12 +25,33 @@ services:
       timeout: 5s
       retries: 20
 
+  # Μόνο για την καταγραφή (audit) των πληρωμών. Χωρίς ports: φαίνεται μόνο στο εσωτερικό δίκτυο του compose.
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    logging: *logging
+    # Μικρή cache (η προεπιλογή είναι το μισό της RAM): ο server μοιράζεται με PostgreSQL και backend
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: teamapp
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Συμπλήρωσε MONGO_PASSWORD στο .env}
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" | grep 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   backend:
     build: ./backend
     restart: unless-stopped
     logging: *logging
     depends_on:
       db:
+        condition: service_healthy
+      mongo:
         condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://db:5432/teamapp
@@ -42,10 +63,25 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:-admin}
       CORS_ORIGINS: https://${DOMAIN}
       MATCH_MINUTES: ${MATCH_MINUTES:-90}
+      # Πληρωμές συνδρομής (Viva Wallet): κενά = χωρίς πληρωμή με κάρτα
+      SUBSCRIPTION_AMOUNT_CENTS: ${SUBSCRIPTION_AMOUNT_CENTS:-1000}
+      VIVA_ENV: ${VIVA_ENV:-demo}
+      VIVA_CLIENT_ID: ${VIVA_CLIENT_ID:-}
+      VIVA_CLIENT_SECRET: ${VIVA_CLIENT_SECRET:-}
+      VIVA_SOURCE_CODE: ${VIVA_SOURCE_CODE:-}
+      VIVA_MERCHANT_ID: ${VIVA_MERCHANT_ID:-}
+      VIVA_API_KEY: ${VIVA_API_KEY:-}
+      # Καταγραφή πληρωμών: MongoDB και logs/payments.log (ο φάκελος ./logs του server)
+      MONGO_URI: mongodb://teamapp:${MONGO_PASSWORD}@mongo:27017/teamapp_audit?authSource=admin
+      PAYMENT_AUDIT_RETENTION_DAYS: ${PAYMENT_AUDIT_RETENTION_DAYS:-1825}
+      PAYMENTS_LOG_DIR: /app/logs
       # Η πραγματική IP του χρήστη έρχεται από τον Caddy (X-Forwarded-For): χρειάζεται για το όριο προσπαθειών σύνδεσης
       FORWARD_HEADERS_STRATEGY: native
     # Το image (JRE) δεν έχει curl/wget: ρωτάμε το /actuator/health με το /dev/tcp του bash.
     # Το start_period δίνει χρόνο στην πρώτη εκκίνηση (σύνδεση στη βάση, δημιουργία πινάκων).
+    # Τα logs πληρωμών μένουν στον server και μετά από restart / νέο build (tail -f logs/payments.log)
+    volumes:
+      - ./logs:/app/logs
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
       interval: 10s
@@ -74,5 +110,6 @@ services:
 
 volumes:
   db-data:
+  mongodata:
   caddy-data:
   caddy-config:

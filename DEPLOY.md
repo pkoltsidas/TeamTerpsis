@@ -89,8 +89,9 @@ nano .env
 - `DB_PASSWORD`: τρέξε `openssl rand -base64 24` και βάλε το αποτέλεσμα
 - `JWT_SECRET`: τρέξε `openssl rand -base64 48` και βάλε το αποτέλεσμα
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: ο λογαριασμός διαχειριστή (**όχι** `admin123`)
+- `MONGO_PASSWORD`: τρέξε `openssl rand -hex 24` (μόνο γράμματα και αριθμοί: μπαίνει σε URL, όπου το `/` και το `+` του base64 χαλάνε τη σύνδεση)
 
-**Διαφορετικές τιμές σε QA και PROD** για `DB_PASSWORD`, `JWT_SECRET` και `ADMIN_PASSWORD`.
+**Διαφορετικές τιμές σε QA και PROD** για `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_PASSWORD` και `MONGO_PASSWORD`.
 
 > Αν το repository είναι private, το `git clone` ζητάει username (`pkoltsidas`) και ως password το **token** του GitHub.
 
@@ -143,7 +144,90 @@ docker compose exec -T db pg_dump -U teamapp teamapp | gzip > ~/TeamTerpsis/back
 gunzip -c backups/teamapp-ΗΜΕΡΟΜΗΝΙΑ.sql.gz | docker compose exec -T db psql -U teamapp teamapp
 ```
 
-> **Προσοχή:** `docker compose down -v` σβήνει **και τη βάση**. Για απλό σταμάτημα: `docker compose down` (χωρίς `-v`).
+Στο PROD το `./deploy.sh` κρατάει αυτόματα πριν από κάθε ανέβασμα backup της PostgreSQL
+(`backups/teamapp-….sql.gz`) και της MongoDB (`backups/audit-….archive.gz`), τα 20 πιο πρόσφατα από το καθένα.
+Αν κάποιο backup αποτύχει, το deploy σταματάει χωρίς να αλλάξει τίποτα. Επαναφορά της MongoDB:
+
+```
+docker compose exec -T mongo sh -c 'mongorestore --archive --gzip --drop -u teamapp -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin' < backups/audit-ΗΜΕΡΟΜΗΝΙΑ.archive.gz
+```
+
+> **Προσοχή:** `docker compose down -v` σβήνει **και τη βάση** (και τη MongoDB). Για απλό σταμάτημα: `docker compose down` (χωρίς `-v`).
+
+## 9. Πληρωμές (Viva Wallet)
+
+Τα μέλη πληρώνουν τη μηνιαία συνδρομή από *Ρυθμίσεις λογαριασμού → Συνδρομή*. Η κάρτα συμπληρώνεται στη σελίδα
+της Viva, όχι στο app. Χωρίς τα κλειδιά της Viva το app δουλεύει κανονικά: απλώς δεν υπάρχει κουμπί πληρωμής,
+και ο admin καταχωρεί πληρωμές με μετρητά από *Admin → Συνδρομές*.
+
+**QA:** λογαριασμός δοκιμών στο https://demo.vivapayments.com (χωρίς πραγματικά χρήματα), `VIVA_ENV=demo`.
+**PROD:** κανονικός λογαριασμός Viva, `VIVA_ENV=live`. Τα live κλειδιά μπαίνουν **μόνο** στο `.env` του PROD.
+
+Στον λογαριασμό της Viva:
+
+1. **Settings → API Access → Smart Checkout Credentials:** φτιάξε client ID / secret → `VIVA_CLIENT_ID`, `VIVA_CLIENT_SECRET`.
+2. **Sales → Online Payments → Websites / Apps → New website/app** (payment source):
+   - Domain: το `DOMAIN` του server, με HTTPS
+   - Integration method: **Redirection** (Smart Checkout)
+   - Success URL: `https://<DOMAIN>/payment/success`
+   - Failure URL: `https://<DOMAIN>/payment/failure`
+   - Ο 4ψήφιος κωδικός του source → `VIVA_SOURCE_CODE`
+3. **Webhook** (ολοκληρώνει την πληρωμή ακόμα κι αν ο χρήστης κλείσει τον browser):
+   - **Settings → API Access:** το Merchant ID φαίνεται πάνω-πάνω· το API Key με *Generate / Show API Key*
+     → `VIVA_MERCHANT_ID`, `VIVA_API_KEY`. Κάνε `./deploy.sh` **πριν** δηλώσεις το webhook (το *Verify* τα χρειάζεται).
+   - Settings → API Access → **Webhooks → Create Webhook**: URL `https://<DOMAIN>/api/payments/viva/webhook`,
+     event **Transaction Payment Created**. Πάτα *Verify* και μετά αποθήκευση.
+   - Το webhook θέλει δημόσιο HTTPS: δοκιμάζεται στον QA, όχι τοπικά. Δέχεται έως 60 κλήσεις/λεπτό ανά IP.
+
+Το αρχικό μηνιαίο ποσό είναι `SUBSCRIPTION_AMOUNT_CENTS` (σε λεπτά, 1000 = 10 €). Μετά αλλάζει από *Admin → Συνδρομές*.
+
+**Επιστροφή χρημάτων:** τα χρήματα επιστρέφονται από τη Viva (Sales → Transactions → η πληρωμή → *Refund*).
+Μετά, στο app, *Admin → Συνδρομές → Πρόσφατες πληρωμές → Ακύρωση*: η πληρωμή δεν μετράει πια στη συνδρομή
+και αφαιρούνται οι πόντοι που είχε δώσει. Τα δύο βήματα είναι ανεξάρτητα: η ακύρωση στο app δεν επιστρέφει χρήματα.
+
+**Έλεγχος μετά το deploy:**
+
+1. Στον λογαριασμό ενός μέλους (*Ρυθμίσεις λογαριασμού → Συνδρομή*) εμφανίζεται «Πληρωμή με κάρτα».
+   Αν όχι, λείπει κάποιο από `VIVA_CLIENT_ID`, `VIVA_CLIENT_SECRET`, `VIVA_SOURCE_CODE`.
+2. Μόνο στο QA: πλήρωσε με κάρτα δοκιμών της Viva (δες «test cards» στο developer.viva.com). Το app γυρίζει
+   στο `/payment/success` και η συνδρομή δείχνει «Ενεργή έως …».
+3. Μόνο στο QA: ακύρωσε την πληρωμή από *Admin → Συνδρομές*: η συνδρομή λήγει ξανά και οι πόντοι φεύγουν.
+
+## 10. Καταγραφή πληρωμών (audit)
+
+Κάθε βήμα μιας πληρωμής καταγράφεται σε δύο σημεία:
+
+- **MongoDB** (service `mongo`, collection `payment_audit`): όλη η εγγραφή. Κάθε κλήση στη Viva (αίτημα,
+  απάντηση, χρόνος, σφάλμα), κάθε webhook όπως ήρθε (με την IP), η επιστροφή του χρήστη από τη Viva, και οι
+  αποφάσεις του app: νέα πληρωμή, ολοκλήρωση, λάθος ποσό, μετρητά, ακύρωση από τον admin.
+  Οι εγγραφές μιας πληρωμής μοιράζονται το `paymentId`, και όσες έγιναν στο ίδιο αίτημα το `correlationId`.
+- **`logs/payments.log`** στον server: μία γραμμή JSON ανά βήμα (χωρίς τα body), ένα αρχείο ανά μέρα, 90 μέρες.
+
+**Τα μυστικά δεν αποθηκεύονται ποτέ:** headers `Authorization`, tokens, client secret, API key, το κλειδί
+του webhook και κωδικοί γράφονται ως `***` πριν φτάσουν στη Mongo ή στο αρχείο.
+
+**Χρόνος διατήρησης:** `PAYMENT_AUDIT_RETENTION_DAYS` στο `.env` (προεπιλογή 1825 = 5 χρόνια). Μετά η Mongo
+σβήνει μόνη της τις παλιές εγγραφές. Αλλαγή: νέα τιμή στο `.env` και `./deploy.sh`.
+
+**Η καταγραφή δεν επηρεάζει ποτέ μια πληρωμή.** Αν η Mongo δεν απαντά, η εγγραφή γράφεται ολόκληρη στο
+`logs/payments.log` με τη σήμανση `AUDIT_FALLBACK`. Μόνη εξαίρεση: το backend περιμένει τη Mongo να είναι
+έτοιμη πριν ξεκινήσει (`docker compose ps`).
+
+Οι εγγραφές μιας πληρωμής, από το app: *Admin → Συνδρομές → Πρόσφατες πληρωμές → Ιστορικό*.
+Από τον server (ζητάει το `MONGO_PASSWORD`):
+
+```
+docker compose exec mongo mongosh -u teamapp -p --authenticationDatabase admin teamapp_audit
+db.payment_audit.find({paymentId: "PY…"}).sort({at: 1})
+db.payment_audit.find({transactionId: "…"}).sort({at: 1})
+```
+
+Τα logs πληρωμών:
+
+```
+tail -f logs/payments.log
+grep AUDIT_FALLBACK logs/payments.log      # εγγραφές που δεν έφτασαν στη Mongo
+```
 
 ## Αν κάτι δεν δουλεύει
 
@@ -151,4 +235,8 @@ gunzip -c backups/teamapp-ΗΜΕΡΟΜΗΝΙΑ.sql.gz | docker compose exec -T d
 - **Σφάλμα πιστοποιητικού:** το `DOMAIN` πρέπει να δείχνει στο IP του server και οι θύρες 80/443 να είναι ανοιχτές· δες `docker compose logs web`.
 - **«Συμπλήρωσε … στο .env»:** λείπει τιμή στο `.env`.
 - **Οι χρήστες αποσυνδέονται σε κάθε restart:** λείπει το `JWT_SECRET`.
+- **Η πληρωμή έγινε στη Viva αλλά η συνδρομή δεν ενημερώθηκε:** `docker compose logs backend | grep -i viva`
+  (λάθος κλειδιά, λάθος `VIVA_ENV`, ή διαφορετικό ποσό). Ο admin μπορεί να την καταχωρήσει από *Admin → Συνδρομές*.
+- **Το backend δεν ξεκινάει και το `mongo` είναι unhealthy:** `docker compose logs mongo` (συνήθως λείπει ή άλλαξε
+  το `MONGO_PASSWORD`: ο κωδικός ορίζεται μόνο στην πρώτη εκκίνηση της MongoDB).
 - **Backend (unhealthy) στο `docker compose ps`:** δες `docker compose logs backend` (συνήθως πρόβλημα σύνδεσης με τη βάση ή λάθος τιμή στο `.env`).

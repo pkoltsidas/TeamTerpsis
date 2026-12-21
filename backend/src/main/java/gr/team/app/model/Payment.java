@@ -65,6 +65,9 @@ public class Payment {
 
     private Instant paidAt;
 
+    /** Πότε την ακύρωσε ο admin (μόνο για REFUNDED). */
+    private Instant refundedAt;
+
     protected Payment() { }
 
     public Payment(AppUser user, int amountCents, int months, PaymentMethod method) {
@@ -83,6 +86,12 @@ public class Payment {
         this.periodStart = start;
         this.periodEnd = end;
         this.paidAt = Instant.now();
+    }
+
+    /** Ακύρωση από τον admin: η περίοδος μένει για το ιστορικό, αλλά δεν μετράει πια στο paidUntil. */
+    public void markRefunded() {
+        this.status = PaymentStatus.REFUNDED;
+        this.refundedAt = Instant.now();
     }
 
     public boolean isPaid() { return status == PaymentStatus.PAID; }
@@ -104,4 +113,5 @@ public class Payment {
     public void setNote(String note) { this.note = note; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getPaidAt() { return paidAt; }
+    public Instant getRefundedAt() { return refundedAt; }
 }

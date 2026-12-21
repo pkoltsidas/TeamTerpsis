@@ -27,6 +27,14 @@ Windows (PowerShell): `$env:ADMIN_EMAIL="admin@omada.gr"` κ.λπ.
 
 Tests: `mvn test`
 
+### Πληρωμές συνδρομής τοπικά (ψεύτικη Viva)
+
+Χωρίς λογαριασμό στη Viva: `VIVA_ENV=fake` (στο IntelliJ: Run → Edit Configurations → Environment variables).
+Το κουμπί «Πληρωμή με κάρτα» ανοίγει μια τοπική σελίδα με επιλογές *Επιτυχής πληρωμή*, *Ακύρωση*,
+*Λάθος ποσό* και *Μόνο με webhook*· από εκεί και πέρα περνάει από την κανονική ροή του app.
+Θέλει το frontend από το `ng serve` (http://localhost:4200). Οι ψεύτικες πληρωμές χάνονται σε restart
+του backend (όσες έχουν ολοκληρωθεί μένουν στη βάση). **Ποτέ `fake` σε server.**
+
 ## Παραγωγή με PostgreSQL
 
 ```bash

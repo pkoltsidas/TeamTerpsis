@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,9 +23,14 @@ public interface PaymentRepository extends JpaRepository<Payment, String> {
     @Query("select p from Payment p where p.orderCode = :orderCode")
     Optional<Payment> lockByOrderCode(Long orderCode);
 
+    /** Κλειδώνει τη γραμμή: δύο ακυρώσεις της ίδιας πληρωμής δεν πρέπει να περάσουν και οι δύο. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Payment p where p.id = :id")
+    Optional<Payment> lockById(String id);
+
     List<Payment> findByUserIdAndStatusOrderByPaidAtDesc(String userId, PaymentStatus status);
 
-    List<Payment> findByStatusOrderByPaidAtDesc(PaymentStatus status, Pageable page);
+    List<Payment> findByStatusInOrderByPaidAtDesc(Collection<PaymentStatus> statuses, Pageable page);
 
     @Query("select max(p.periodEnd) from Payment p where p.userId = :userId and p.status = gr.team.app.model.PaymentStatus.PAID")
     Optional<LocalDate> paidUntil(String userId);

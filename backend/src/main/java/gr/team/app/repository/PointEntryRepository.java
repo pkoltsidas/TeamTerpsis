@@ -21,6 +21,10 @@ public interface PointEntryRepository extends JpaRepository<PointEntry, String> 
 
     boolean existsByPaymentId(String paymentId);
 
+    /** Πόσους πόντους έχει δώσει (μείον όσους έχει πάρει πίσω) μια πληρωμή. */
+    @Query("select coalesce(sum(e.points), 0) from PointEntry e where e.paymentId = :paymentId")
+    int pointsForPayment(String paymentId);
+
     @Modifying
     @Query("delete from PointEntry e where e.eventId = :eventId")
     int deleteByEventId(String eventId);

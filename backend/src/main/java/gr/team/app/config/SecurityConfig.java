@@ -34,6 +34,7 @@ public class SecurityConfig {
      *  - /api/auth/**   : ανοιχτά (εγγραφή, σύνδεση)
      *  - /actuator/health : ανοιχτό (health check)
      *  - /api/payments/viva/webhook : ανοιχτό (η Viva δεν έχει token· το αποτέλεσμα ελέγχεται με τη Viva)
+     *  - /api/payments/fake/** : ανοιχτό, αλλά υπάρχει μόνο με VIVA_ENV=fake (τοπικές δοκιμές)
      *  - /api/admin/**  : μόνο ADMIN
      *  - όλα τα άλλα    : οποιοσδήποτε συνδεδεμένος χρήστης
      */
@@ -51,6 +52,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Webhook πληρωμών της Viva: δεν εμπιστευόμαστε το περιεχόμενο, ρωτάμε τη Viva
                         .requestMatchers("/api/payments/viva/webhook").permitAll()
+                        // Ψεύτικη σελίδα πληρωμής (μόνο με VIVA_ENV=fake, αλλιώς 404)
+                        .requestMatchers("/api/payments/fake/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
