@@ -175,6 +175,12 @@ public class LeagueService {
     @EvictLeagueCaches
     public MatchResponse updateMatch(String id, MatchRequest req) {
         Match m = match(id);
+        // Τα γεγονότα και η σύνθεση ανήκουν στις ομάδες του αγώνα: με άλλες ομάδες θα έμεναν ορφανά.
+        // Ημερομηνία, γήπεδο και αγωνιστική αλλάζουν πάντα.
+        boolean teamsChange = !m.getHomeTeam().getId().equals(req.homeTeamId()) || !m.getAwayTeam().getId().equals(req.awayTeamId());
+        if (teamsChange && (!m.getEvents().isEmpty() || !m.getLineup().isEmpty())) {
+            throw new ConflictException("Ο αγώνας έχει ήδη γεγονότα ή σύνθεση: σβήσε τα πρώτα για να αλλάξεις ομάδες.");
+        }
         m.setHomeTeam(team(req.homeTeamId()));
         m.setAwayTeam(team(req.awayTeamId()));
         checkDifferentTeams(m);

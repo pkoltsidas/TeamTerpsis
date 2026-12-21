@@ -66,6 +66,8 @@ services:
       # Πληρωμές συνδρομής (Viva Wallet): κενά = χωρίς πληρωμή με κάρτα
       SUBSCRIPTION_AMOUNT_CENTS: ${SUBSCRIPTION_AMOUNT_CENTS:-1000}
       VIVA_ENV: ${VIVA_ENV:-demo}
+      # Τρέχει σε server: απαγορεύει το VIVA_ENV=fake
+      APP_ON_SERVER: "true"
       VIVA_CLIENT_ID: ${VIVA_CLIENT_ID:-}
       VIVA_CLIENT_SECRET: ${VIVA_CLIENT_SECRET:-}
       VIVA_SOURCE_CODE: ${VIVA_SOURCE_CODE:-}

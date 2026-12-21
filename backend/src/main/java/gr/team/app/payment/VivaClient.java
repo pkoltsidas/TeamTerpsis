@@ -78,9 +78,13 @@ public class VivaClient {
                       @Value("${app.viva.accounts-url:}") String accountsUrl,
                       @Value("${app.viva.api-url:}") String apiUrl,
                       @Value("${app.viva.web-url:}") String webUrl,
+                      @Value("${APP_ON_SERVER:false}") boolean onServer,
                       PaymentAudit audit) {
         boolean live = "live".equalsIgnoreCase(environment.trim());
         this.fake = "fake".equalsIgnoreCase(environment.trim());
+        // Σε server (APP_ON_SERVER=true, από το docker-compose) οι ψεύτικες πληρωμές θα έδιναν συνδρομή χωρίς χρήματα:
+        // το backend δεν ξεκινάει καθόλου.
+        if (fake && onServer) throw new IllegalStateException("VIVA_ENV=fake δεν επιτρέπεται σε server (μόνο τοπικά)");
         if (fake) log.warn("VIVA_ENV=fake: ΨΕΥΤΙΚΕΣ πληρωμές με κάρτα, μόνο για τοπικές δοκιμές. Ποτέ σε server!");
         // Τα *-url υπάρχουν μόνο για τα tests (ψεύτικος server της Viva)· κανονικά βγαίνουν από το VIVA_ENV.
         this.accountsUrl = or(accountsUrl, live ? "https://accounts.vivapayments.com" : "https://demo-accounts.vivapayments.com");

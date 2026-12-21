@@ -162,6 +162,7 @@ docker compose exec -T mongo sh -c 'mongorestore --archive --gzip --drop -u team
 
 **QA:** λογαριασμός δοκιμών στο https://demo.vivapayments.com (χωρίς πραγματικά χρήματα), `VIVA_ENV=demo`.
 **PROD:** κανονικός λογαριασμός Viva, `VIVA_ENV=live`. Τα live κλειδιά μπαίνουν **μόνο** στο `.env` του PROD.
+Το `VIVA_ENV=fake` είναι μόνο για τοπικές δοκιμές: στον server το backend δεν ξεκινάει με αυτό (`APP_ON_SERVER=true`).
 
 Στον λογαριασμό της Viva:
 

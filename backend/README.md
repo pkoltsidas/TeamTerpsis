@@ -34,6 +34,7 @@ Tests: `mvn test`
 *Λάθος ποσό* και *Μόνο με webhook*· από εκεί και πέρα περνάει από την κανονική ροή του app.
 Θέλει το frontend από το `ng serve` (http://localhost:4200). Οι ψεύτικες πληρωμές χάνονται σε restart
 του backend (όσες έχουν ολοκληρωθεί μένουν στη βάση). **Ποτέ `fake` σε server.**
+Στο Docker (`APP_ON_SERVER=true` από το docker-compose) το backend αρνείται να ξεκινήσει με `VIVA_ENV=fake`.
 
 ## Παραγωγή με PostgreSQL
 
