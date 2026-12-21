@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { URLS } from '../core/api.service';
 import { TEAM_SHORT_NAME } from '../core/config';
 import { OUTCOME_LABEL, matchDay, shortDate, time } from '../core/format';
-import { Match } from '../core/models';
+import { Match, Team } from '../core/models';
 
 type Scope = 'team' | 'league';
 type View = 'upcoming' | 'results';
@@ -73,6 +73,12 @@ type View = 'upcoming' | 'results';
               }
             </a>
           }
+          @if (g.bye) {
+            <div class="card bye muted small">
+              <span><strong class="team">{{ g.bye.name }}</strong></span>
+              <span class="badge">ΡΕΠΟ</span>
+            </div>
+          }
         } @empty {
           <p class="empty">{{ emptyText() }}</p>
         }
@@ -83,6 +89,7 @@ type View = 'upcoming' | 'results';
     .scope { margin-top: 12px; }
     .sub { align-self: flex-start; }
     .round { margin-top: 8px; }
+    .bye { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-style: dashed; }
     .match { display: flex; flex-direction: column; gap: 10px; }
     .ours-match { box-shadow: inset 4px 0 0 var(--brand); }
     .meta { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
@@ -110,11 +117,14 @@ export class Matches {
     return URLS.matches(this.currentScope() === 'league' ? (`league-${view}` as const) : view);
   });
 
+  /** Όλες οι ομάδες (μόνο στον όμιλο): για το ρεπό. */
+  protected readonly teams = httpResource<Team[]>(() => (this.currentScope() === 'league' ? URLS.teams : undefined));
+
   /** Στον όμιλο: ανά αγωνιστική. Στη δική μας καρτέλα: μία λίστα. */
   protected readonly groups = computed(() => {
     const list = this.matches.value() ?? [];
     if (this.currentScope() === 'team') return list.length ? [{ key: 'all', title: '', matches: list }] : [];
-    const groups: { key: string; title: string; matches: Match[] }[] = [];
+    const groups: { key: string; title: string; matches: Match[]; bye?: Team }[] = [];
     for (const m of list) {
       const key = m.round ? `r${m.round}` : 'none';
       let g = groups.find((x) => x.key === key);
@@ -123,6 +133,14 @@ export class Matches {
         groups.push(g);
       }
       g.matches.push(m);
+    }
+    // Μονός αριθμός ομάδων: σε γεμάτη αγωνιστική, η ομάδα που περισσεύει έχει ρεπό.
+    const teams = this.teams.value() ?? [];
+    if (teams.length % 2 === 1) {
+      for (const g of groups) {
+        if (g.key === 'none' || g.matches.length < Math.floor(teams.length / 2)) continue;
+        g.bye = teams.find((t) => !g.matches.some((m) => m.homeTeam.id === t.id || m.awayTeam.id === t.id));
+      }
     }
     return groups;
   });

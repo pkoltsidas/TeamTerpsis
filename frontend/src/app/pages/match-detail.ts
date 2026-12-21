@@ -80,6 +80,7 @@ import { Crest } from '../shared/crest';
                       <strong>{{ e.playerName || 'Άγνωστος' }}</strong>
                       @if (e.type === 'PENALTY_GOAL') { <span class="muted small"> (πέναλτι)</span> }
                       @if (e.type === 'OWN_GOAL') { <span class="muted small"> (αυτογκόλ)</span> }
+                      @if (e.type === 'PENALTY_SAVED') { <span class="muted small"> (απέκρουσε πέναλτι)</span> }
                       @if (e.otherPlayerName) { <span class="muted small">ασίστ: {{ e.otherPlayerName }}</span> }
                     }
                   </span>
@@ -146,6 +147,7 @@ import { Crest } from '../shared/crest';
     .icon.OWN_GOAL { background: var(--loss-fg); box-shadow: inset 0 0 0 4px #fff, 0 0 0 2px var(--loss-fg); }
     .icon.YELLOW_CARD, .icon.RED_CARD { width: 13px; height: 18px; border-radius: 2px; background: #f2c200; }
     .icon.RED_CARD { background: #d3261b; }
+    .icon.PENALTY_SAVED { border-radius: 6px; background: var(--win-fg); box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--win-fg); }
     .icon.SUBSTITUTION { border-radius: 4px; background: linear-gradient(135deg, var(--win-fg) 50%, var(--loss-fg) 50%); }
 
     .lineup { list-style: none; padding: 0; margin: 0; }

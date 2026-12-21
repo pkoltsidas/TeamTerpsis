@@ -1,5 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -25,7 +26,9 @@ import { Match, Round, RoundSummary, Team } from '../core/models';
           <label for="home">Γηπεδούχος <span class="req" aria-hidden="true">*</span></label>
           <select id="home" class="input" formControlName="homeTeamId" required [attr.aria-invalid]="showError('homeTeamId')">
             <option [ngValue]="''" disabled>Διάλεξε ομάδα</option>
-            @for (t of teams.value(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+            @for (t of teams.value(); track t.id) {
+              <option [ngValue]="t.id" [disabled]="playing().has(t.id)">{{ t.name }}{{ playing().has(t.id) ? ' · παίζει ήδη στην ' + current() + 'η' : '' }}</option>
+            }
           </select>
           @if (showError('homeTeamId')) { <span class="field-error">Διάλεξε γηπεδούχο ομάδα.</span> }
         </div>
@@ -33,7 +36,9 @@ import { Match, Round, RoundSummary, Team } from '../core/models';
           <label for="away">Φιλοξενούμενος <span class="req" aria-hidden="true">*</span></label>
           <select id="away" class="input" formControlName="awayTeamId" required [attr.aria-invalid]="showError('awayTeamId')">
             <option [ngValue]="''" disabled>Διάλεξε ομάδα</option>
-            @for (t of teams.value(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+            @for (t of teams.value(); track t.id) {
+              <option [ngValue]="t.id" [disabled]="playing().has(t.id)">{{ t.name }}{{ playing().has(t.id) ? ' · παίζει ήδη στην ' + current() + 'η' : '' }}</option>
+            }
           </select>
           @if (showError('awayTeamId')) { <span class="field-error">Διάλεξε φιλοξενούμενη ομάδα.</span> }
           @if (sameTeams()) { <span class="field-error">Πρέπει να είναι διαφορετική από τη γηπεδούχο.</span> }
@@ -54,6 +59,10 @@ import { Match, Round, RoundSummary, Team } from '../core/models';
           <label for="venue">Γήπεδο (προαιρετικό)</label>
           <input id="venue" class="input" formControlName="venue" />
         </div>
+        @if (roundFull()) {
+          <p class="warn" role="status">Η {{ current() }}η αγωνιστική έχει ήδη όλους τους αγώνες της ({{ roundMatches.value()?.maxMatches }}).
+            Διάλεξε άλλη αγωνιστική.</p>
+        }
         @if (error()) { <p class="error-box" role="alert">{{ error() }}</p> }
         @if (done()) { <p class="success-box" role="status">{{ done() }}</p> }
         <div class="form-actions">
@@ -84,7 +93,9 @@ import { Match, Round, RoundSummary, Team } from '../core/models';
       <button class="btn btn-small btn-ghost" type="button" (click)="goTo(current() - 1)" [disabled]="current() <= 1" aria-label="Προηγούμενη αγωνιστική">‹</button>
       <div class="round-title">
         <h2>{{ current() }}η αγωνιστική</h2>
-        @if (roundMatches.value(); as r) { <span class="muted small">{{ r.total }} αγώνες</span> }
+        @if (roundMatches.value(); as r) {
+          <span class="muted small">{{ r.total }} / {{ r.maxMatches }} αγώνες@if (r.total >= r.maxMatches) { · πλήρης }</span>
+        }
       </div>
       <button class="btn btn-small btn-ghost" type="button" (click)="goTo(current() + 1)" [disabled]="current() >= nextRound()" aria-label="Επόμενη αγωνιστική">›</button>
     </div>
@@ -109,6 +120,15 @@ import { Match, Round, RoundSummary, Team } from '../core/models';
         } @empty {
           <p class="empty">Δεν υπάρχουν αγώνες σε αυτή την αγωνιστική. Πρόσθεσέ τους από τη φόρμα επάνω.</p>
         }
+        @if (r.bye) {
+          <div class="list-row bye">
+            <div class="info">
+              <span class="name">{{ r.bye.name }}</span>
+              <span class="muted small">Δεν αγωνίζεται σε αυτή την αγωνιστική</span>
+            </div>
+            <span class="bye-tag">ΡΕΠΟ</span>
+          </div>
+        }
       } @else if (roundMatches.isLoading()) {
         <div class="skeleton" style="min-height: 120px"></div>
       } @else if (roundMatches.error()) {
@@ -132,6 +152,9 @@ import { Match, Round, RoundSummary, Team } from '../core/models';
     .round-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .round-title { text-align: center; }
     .round-title h2 { margin: 0; }
+    .bye { border-style: dashed; }
+    .warn { background: #fff4d6; color: #6b4b00; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin: 0; }
+    .bye-tag { font-weight: 800; font-size: 13px; letter-spacing: .04em; padding: 4px 10px; border-radius: 8px; background: var(--bg); }
   `,
 })
 export class AdminMatches {
@@ -160,6 +183,26 @@ export class AdminMatches {
   protected readonly roundMatches = httpResource<Round>(() => URLS.adminRound(this.current()));
 
   protected readonly editing = signal<Match | null>(null);
+
+  /** Οι ομάδες που έχουν ήδη αγώνα στην αγωνιστική που βλέπεις (εκτός από τον αγώνα που αλλάζεις). */
+  protected readonly playing = computed(() => {
+    const r = this.roundMatches.value();
+    const editingId = this.editing()?.id;
+    const ids = new Set<string>();
+    if (!r || r.round !== this.formRound()) return ids;
+    for (const m of r.matches) {
+      if (m.id === editingId) continue;
+      ids.add(m.homeTeam.id);
+      ids.add(m.awayTeam.id);
+    }
+    return ids;
+  });
+
+  /** Νέος αγώνας σε αγωνιστική που έχει ήδη (ομάδες / 2) αγώνες. */
+  protected readonly roundFull = computed(() => {
+    const r = this.roundMatches.value();
+    return !this.editing() && !!r && r.round === this.formRound() && r.total >= r.maxMatches;
+  });
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly done = signal('');
@@ -173,6 +216,9 @@ export class AdminMatches {
     round: [null as number | null, [Validators.required, Validators.min(1)]],
     venue: [''],
   });
+
+  /** Η αγωνιστική που γράφει η φόρμα, ως signal. */
+  private readonly formRound = toSignal(this.form.controls.round.valueChanges, { initialValue: this.form.controls.round.value });
 
   constructor() {
     // Σε νέο αγώνα, η αγωνιστική της φόρμας ακολουθεί αυτή που βλέπεις.

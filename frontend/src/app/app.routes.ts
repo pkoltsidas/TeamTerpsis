@@ -36,12 +36,14 @@ export const routes: Routes = [
       { path: 'results', title: 'Admin · Αποτελέσματα', loadComponent: () => import('./admin/admin-results').then((m) => m.AdminResults) },
       // Οι λεπτομέρειες αγώνα είναι πλέον μέσα στα «Αποτελέσματα» (κρατάει το ?match=).
       { path: 'details', redirectTo: 'results' },
+      { path: 'rewards', title: 'Admin · Επιβραβεύσεις', loadComponent: () => import('./admin/admin-rewards').then((m) => m.AdminRewards) },
       { path: 'about', title: 'Admin · Σύλλογος', loadComponent: () => import('./admin/admin-about').then((m) => m.AdminAbout) },
       { path: 'announcements', title: 'Admin · Ανακοινώσεις', loadComponent: () => import('./admin/admin-announcements').then((m) => m.AdminAnnouncements) },
       { path: 'matches', title: 'Admin · Προσθήκη αγώνα', loadComponent: () => import('./admin/admin-matches').then((m) => m.AdminMatches) },
       { path: 'teams', title: 'Admin · Ομάδες', loadComponent: () => import('./admin/admin-teams').then((m) => m.AdminTeams) },
-      { path: 'players', title: 'Admin · Ρόστερ', loadComponent: () => import('./admin/admin-players').then((m) => m.AdminPlayers) },
-      { path: 'staff', title: 'Admin · Επιτελείο', loadComponent: () => import('./admin/admin-staff').then((m) => m.AdminStaff) },
+      { path: 'players', title: 'Admin · Ρόστερ & επιτελείο', loadComponent: () => import('./admin/admin-players').then((m) => m.AdminPlayers) },
+      // Το επιτελείο είναι πλέον μέσα στο «Ρόστερ».
+      { path: 'staff', redirectTo: 'players' },
       { path: 'users', title: 'Admin · Χρήστες', loadComponent: () => import('./admin/admin-users').then((m) => m.AdminUsers) },
       { path: 'subscriptions', title: 'Admin · Συνδρομές', loadComponent: () => import('./admin/admin-subscriptions').then((m) => m.AdminSubscriptions) },
     ],

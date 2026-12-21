@@ -12,11 +12,15 @@ import {
   MatchDetails,
   MatchRequest,
   MatchStatus,
+  MyRewards,
   MySubscription,
   Player,
   PlayerRequest,
   StaffMember,
   StaffRequest,
+  RewardRequest,
+  RewardRules,
+  RewardsOverview,
   SubscriptionOverview,
   Team,
   TeamRequest,
@@ -47,6 +51,8 @@ export const URLS = {
   adminUsers: `${API_BASE}/admin/users`,
   mySubscription: `${API_BASE}/me/subscription`,
   adminSubscriptions: `${API_BASE}/admin/subscriptions`,
+  myRewards: `${API_BASE}/me/rewards`,
+  adminRewards: `${API_BASE}/admin/rewards`,
 };
 
 /** Η συνδρομή μου: η πληρωμή γίνεται στη σελίδα της Viva Wallet, όχι μέσα στο app. */
@@ -62,6 +68,23 @@ export class SubscriptionApi {
   /** Μετά την επιστροφή από τη Viva: transactionId = το ?t= του URL. */
   confirm(transactionId: string): Observable<MySubscription> {
     return this.http.post<MySubscription>(`${URLS.mySubscription}/confirm`, { transactionId });
+  }
+}
+
+/** Οι επιβραβεύσεις μου: αγαπημένος παίκτης και εξαργυρώσεις. Όλα επιστρέφουν το ενημερωμένο πορτοφόλι. */
+@Injectable({ providedIn: 'root' })
+export class RewardsApi {
+  private readonly http = inject(HttpClient);
+
+  /** playerId null = χωρίς αγαπημένο. */
+  setFavorite(playerId: string | null): Observable<MyRewards> {
+    return this.http.put<MyRewards>(`${URLS.myRewards}/favorite`, { playerId });
+  }
+  redeem(rewardId: string): Observable<MyRewards> {
+    return this.http.post<MyRewards>(`${URLS.myRewards}/redeem`, { rewardId });
+  }
+  cancel(redemptionId: string): Observable<MyRewards> {
+    return this.http.post<MyRewards>(`${URLS.myRewards}/redemptions/${redemptionId}/cancel`, {});
   }
 }
 
@@ -162,5 +185,29 @@ export class AdminApi {
   }
   addManualPayment(userId: string, months: number, note: string): Observable<SubscriptionOverview> {
     return this.http.post<SubscriptionOverview>(`${this.base}/subscriptions/${userId}/manual`, { months, note });
+  }
+
+  // Επιβραβεύσεις
+  setRewardRules(rules: RewardRules): Observable<RewardsOverview> {
+    return this.http.put<RewardsOverview>(`${this.base}/rewards/rules`, rules);
+  }
+  createReward(body: RewardRequest): Observable<RewardsOverview> {
+    return this.http.post<RewardsOverview>(`${this.base}/rewards/catalog`, body);
+  }
+  updateReward(id: string, body: RewardRequest): Observable<RewardsOverview> {
+    return this.http.put<RewardsOverview>(`${this.base}/rewards/catalog/${id}`, body);
+  }
+  deleteReward(id: string): Observable<RewardsOverview> {
+    return this.http.delete<RewardsOverview>(`${this.base}/rewards/catalog/${id}`);
+  }
+  /** Το δώρο παραδόθηκε: αφαιρούνται οι πόντοι από το πορτοφόλι του μέλους. */
+  completeRedemption(id: string, note: string): Observable<RewardsOverview> {
+    return this.http.post<RewardsOverview>(`${this.base}/rewards/redemptions/${id}/complete`, { note });
+  }
+  rejectRedemption(id: string, note: string): Observable<RewardsOverview> {
+    return this.http.post<RewardsOverview>(`${this.base}/rewards/redemptions/${id}/reject`, { note });
+  }
+  adjustPoints(userId: string, points: number, note: string): Observable<RewardsOverview> {
+    return this.http.post<RewardsOverview>(`${this.base}/rewards/members/${userId}/adjust`, { points, note });
   }
 }

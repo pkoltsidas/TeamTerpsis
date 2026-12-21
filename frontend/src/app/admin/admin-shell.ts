@@ -35,10 +35,10 @@ export class AdminShell {
     { path: 'announcements', label: 'Ανακοινώσεις' },
     { path: 'matches', label: 'Προσθήκη αγώνα' },
     { path: 'teams', label: 'Ομάδες' },
-    { path: 'players', label: 'Ρόστερ' },
-    { path: 'staff', label: 'Επιτελείο' },
+    { path: 'players', label: 'Ρόστερ & επιτελείο' },
     { path: 'users', label: 'Χρήστες' },
     { path: 'subscriptions', label: 'Συνδρομές' },
+    { path: 'rewards', label: 'Επιβραβεύσεις' },
     { path: 'about', label: 'Σύλλογος' },
   ];
 }

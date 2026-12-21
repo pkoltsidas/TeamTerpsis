@@ -64,7 +64,6 @@ export interface Match {
   outcome: Outcome | null;
 }
 
-/** Μία αγωνιστική με τους αγώνες της (finished = πόσοι έχουν σκορ). */
 /** Μία αγωνιστική χωρίς τους αγώνες της. */
 export interface RoundSummary {
   round: number;
@@ -72,14 +71,19 @@ export interface RoundSummary {
   total: number;
 }
 
+/** Μία αγωνιστική με τους αγώνες της (finished = πόσοι έχουν σκορ). */
 export interface Round {
   round: number;
   finished: number;
   total: number;
+  /** Πόσοι αγώνες χωράνε: ομάδες / 2. */
+  maxMatches: number;
+  /** Η ομάδα με ρεπό (μονός αριθμός ομάδων και γεμάτη αγωνιστική). */
+  bye: Team | null;
   matches: Match[];
 }
 
-export type MatchEventType = 'GOAL' | 'PENALTY_GOAL' | 'OWN_GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'SUBSTITUTION';
+export type MatchEventType = 'GOAL' | 'PENALTY_GOAL' | 'OWN_GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'SUBSTITUTION' | 'PENALTY_SAVED';
 
 export const EVENT_TYPES: { value: MatchEventType; label: string }[] = [
   { value: 'GOAL', label: 'Γκολ' },
@@ -88,6 +92,7 @@ export const EVENT_TYPES: { value: MatchEventType; label: string }[] = [
   { value: 'YELLOW_CARD', label: 'Κίτρινη κάρτα' },
   { value: 'RED_CARD', label: 'Κόκκινη κάρτα' },
   { value: 'SUBSTITUTION', label: 'Αλλαγή' },
+  { value: 'PENALTY_SAVED', label: 'Απόκρουση πέναλτι' },
 ];
 
 export const GOAL_TYPES: MatchEventType[] = ['GOAL', 'PENALTY_GOAL', 'OWN_GOAL'];
@@ -368,4 +373,102 @@ export interface SubscriptionOverview {
   cardPayments: boolean;
   members: MemberSubscription[];
   payments: SubscriptionPayment[];
+}
+
+// ---------- Επιβραβεύσεις ----------
+
+export interface RewardRules {
+  pointsPerGoal: number;
+  pointsPerAssist: number;
+  /** Ανά μήνα συνδρομής που πληρώνεται στην ώρα του. */
+  pointsPerOnTimeMonth: number;
+  /** Ο αγαπημένος τερματοφύλακας αγωνίστηκε και η ομάδα δεν δέχτηκε γκολ. */
+  pointsPerCleanSheet: number;
+  /** Ανά πέναλτι που απέκρουσε ο αγαπημένος τερματοφύλακας. */
+  pointsPerPenaltySave: number;
+}
+
+export interface FavoritePlayer {
+  playerId: string;
+  fullName: string;
+  shirtNumber: number | null;
+  photoUrl: string | null;
+  positionLabel: string;
+  /** false = έφυγε από το ρόστερ (μένει αγαπημένος, αλλά καλό είναι να διαλέξει άλλον). */
+  active: boolean;
+  since: string;
+}
+
+export interface RewardItem {
+  id: string;
+  name: string;
+  description: string | null;
+  costPoints: number;
+  active: boolean;
+}
+
+export type RedemptionStatus = 'PENDING' | 'COMPLETED' | 'REJECTED' | 'CANCELLED';
+
+export interface Redemption {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  rewardId: string | null;
+  rewardName: string;
+  costPoints: number;
+  status: RedemptionStatus;
+  adminNote: string | null;
+  requestedAt: string;
+  resolvedAt: string | null;
+}
+
+export type PointReason = 'GOAL' | 'ASSIST' | 'CLEAN_SHEET' | 'PENALTY_SAVE' | 'ON_TIME_PAYMENT' | 'REDEMPTION' | 'ADJUSTMENT';
+
+export interface PointEntry {
+  id: string;
+  points: number;
+  reason: PointReason;
+  reasonLabel: string;
+  description: string;
+  matchId: string | null;
+  createdAt: string;
+}
+
+export interface MyRewards {
+  /** Όλοι οι πόντοι μου. */
+  balance: number;
+  /** Δεσμευμένοι σε αιτήματα που περιμένουν τον σύλλογο. */
+  reserved: number;
+  /** balance - reserved: όσοι ξοδεύονται τώρα. */
+  available: number;
+  favorite: FavoritePlayer | null;
+  rules: RewardRules;
+  catalog: RewardItem[];
+  redemptions: Redemption[];
+  history: PointEntry[];
+}
+
+export interface MemberPoints {
+  userId: string;
+  fullName: string;
+  email: string;
+  balance: number;
+  reserved: number;
+  favoritePlayerName: string | null;
+}
+
+export interface RewardsOverview {
+  rules: RewardRules;
+  catalog: RewardItem[];
+  pending: Redemption[];
+  recent: Redemption[];
+  members: MemberPoints[];
+}
+
+export interface RewardRequest {
+  name: string;
+  description: string | null;
+  costPoints: number;
+  active: boolean;
 }

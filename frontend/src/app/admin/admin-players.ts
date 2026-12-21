@@ -5,10 +5,11 @@ import { Observable } from 'rxjs';
 import { AdminApi, URLS } from '../core/api.service';
 import { errorMessage } from '../core/format';
 import { POSITIONS, Player, Position } from '../core/models';
+import { AdminStaff } from './admin-staff';
 
 @Component({
   selector: 'app-admin-players',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AdminStaff],
   template: `
     <form class="card form" [formGroup]="form" (ngSubmit)="save()">
       <h2>{{ editing() ? 'Επεξεργασία παίκτη' : 'Νέος παίκτης' }}</h2>
@@ -77,9 +78,13 @@ import { POSITIONS, Player, Position } from '../core/models';
         <p class="empty">Το ρόστερ είναι άδειο.</p>
       }
     </div>
+
+    <!-- Τεχνικό επιτελείο: στην ίδια καρτέλα με τους παίκτες -->
+    <app-admin-staff class="staff-section" />
   `,
   styleUrl: './admin-page.scss',
   styles: `
+    .staff-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
     .no { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; background: var(--brand); color: var(--accent); font-weight: 800; display: flex; align-items: center; justify-content: center; }
   `,
 })

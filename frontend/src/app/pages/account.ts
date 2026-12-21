@@ -6,12 +6,13 @@ import { Observable, map } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { errorMessage } from '../core/format';
 import { Avatar } from '../shared/avatar';
+import { RewardsPanel } from './rewards-panel';
 import { SubscriptionPanel } from './subscription-panel';
 
 /** Οι καρτέλες της σελίδας. */
-type Tab = 'profile' | 'subscription' | 'security' | 'danger';
+type Tab = 'profile' | 'subscription' | 'rewards' | 'security' | 'danger';
 /** Όσες ανοίγουν από το URL (η διαγραφή μόνο με κλικ). */
-const URL_TABS: Tab[] = ['profile', 'subscription', 'security'];
+const URL_TABS: Tab[] = ['profile', 'subscription', 'rewards', 'security'];
 
 /** Κάθε ενότητα έχει τα δικά της μηνύματα, ώστε να φαίνονται δίπλα στη φόρμα που τα προκάλεσε. */
 type Section = 'photo' | 'profile' | 'password' | 'delete';
@@ -24,10 +25,10 @@ const STRENGTH = [
   { label: 'Δυνατός', cls: 's4' },
 ];
 
-/** Ρυθμίσεις λογαριασμού: προφίλ (φωτογραφία, όνομα, email), συνδρομή, ασφάλεια (κωδικός), διαγραφή. */
+/** Ρυθμίσεις λογαριασμού: προφίλ (φωτογραφία, όνομα, email), συνδρομή, επιβραβεύσεις, ασφάλεια (κωδικός), διαγραφή. */
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, Avatar, SubscriptionPanel],
+  imports: [ReactiveFormsModule, Avatar, SubscriptionPanel, RewardsPanel],
   template: `
     <header class="page-header">
       <h1>Ρυθμίσεις λογαριασμού</h1>
@@ -63,6 +64,10 @@ const STRENGTH = [
             <button type="button" role="tab" [class.active]="tab() === 'subscription'" [attr.aria-selected]="tab() === 'subscription'" (click)="go('subscription')">
               <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></svg>
               Συνδρομή
+            </button>
+            <button type="button" role="tab" [class.active]="tab() === 'rewards'" [attr.aria-selected]="tab() === 'rewards'" (click)="go('rewards')">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.7 5.5 6 .9-4.3 4.2 1 6L12 16.8 6.6 19.6l1-6L3.3 9.4l6-.9z" /></svg>
+              Επιβραβεύσεις
             </button>
             <button type="button" role="tab" [class.active]="tab() === 'security'" [attr.aria-selected]="tab() === 'security'" (click)="go('security')">
               <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
@@ -150,6 +155,10 @@ const STRENGTH = [
 
             @case ('subscription') {
               <app-subscription-panel />
+            }
+
+            @case ('rewards') {
+              <app-rewards-panel />
             }
 
             @case ('security') {
