@@ -1,14 +1,14 @@
 #!/bin/sh
 # Τρέχει ΣΤΟΝ SERVER. Φέρνει την τελευταία έκδοση του branch του server και ξαναχτίζει.
-#   QA server   → branch qa
+#   QA server   → branch develop
 #   PROD server → branch master (πριν από κάθε ανέβασμα κρατάει backup της βάσης και της MongoDB)
 set -e
 cd "$(dirname "$0")"
 
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 case "$BRANCH" in
-  qa|master) ;;
-  *) echo "Ο server είναι στο branch '$BRANCH'. Περιμένω qa (QA) ή master (PROD)."; exit 1 ;;
+  develop|master) ;;
+  *) echo "Ο server είναι στο branch '$BRANCH'. Περιμένω develop (QA) ή master (PROD)."; exit 1 ;;
 esac
 [ -f .env ] || { echo "Λείπει το .env (δες .env.example)."; exit 1; }
 

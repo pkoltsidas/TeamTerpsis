@@ -4,7 +4,7 @@
 
 | Server | Branch | Shape (Always Free) | Domain (παράδειγμα) |
 |---|---|---|---|
-| **QA** | `qa` | 1 OCPU / 6 GB | `qa-152-70-10-20.sslip.io`* ή `qa.terpsithea.gr` |
+| **QA** | `develop` | 1 OCPU / 6 GB | `qa-152-70-10-20.sslip.io`* ή `qa.terpsithea.gr` |
 | **PROD** | `master` | 3 OCPU / 18 GB | `152-70-10-21.sslip.io` ή `terpsithea.gr` |
 
 \* Με sslip.io, οτιδήποτε πριν από το IP είναι ελεύθερο (`qa-152-70-10-20.sslip.io` δείχνει στο `152.70.10.20`).
@@ -68,7 +68,7 @@ exit
 
 QA server:
 ```
-git clone -b qa https://github.com/pkoltsidas/TeamTerpsis.git
+git clone -b develop https://github.com/pkoltsidas/TeamTerpsis.git
 ```
 PROD server:
 ```
@@ -117,7 +117,7 @@ docker compose logs -f web         # logs του Caddy (π.χ. αν δεν βγ�
 
 ## 7. Ενημέρωση με νέα έκδοση
 
-**QA** (μετά από `git push` στο `qa`):
+**QA** (μετά από `git push` στο `develop`):
 ```
 cd ~/TeamTerpsis && ./deploy.sh
 ```

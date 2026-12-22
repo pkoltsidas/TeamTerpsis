@@ -1,5 +1,5 @@
 #!/bin/sh
-# Τρέχει ΣΤΟ MAC. Περνάει ό,τι είναι στο qa στο master (για το PROD) και τα ανεβάζει στο GitHub.
+# Τρέχει ΣΤΟ MAC. Περνάει ό,τι είναι στο develop στο master (για το PROD) και τα ανεβάζει στο GitHub.
 # Μετά: στον PROD server  ./deploy.sh
 set -e
 cd "$(dirname "$0")"
@@ -8,18 +8,18 @@ cd "$(dirname "$0")"
 
 START=$(git rev-parse --abbrev-ref HEAD)
 git fetch origin
-git checkout -q qa
-git pull -q --ff-only origin qa
+git checkout -q develop
+git pull -q --ff-only origin develop
 
 echo "Θα περάσουν στο PROD:"
-git log --oneline origin/master..qa
+git log --oneline origin/master..develop
 printf "Συνέχεια; [ν/Ο] "
 read answer
 case "$answer" in ν|Ν|y|Y) ;; *) git checkout -q "$START"; echo "Ακυρώθηκε."; exit 0 ;; esac
 
 git checkout -q master
 git pull -q --ff-only origin master
-git merge --no-edit qa
-git push origin master qa
+git merge --no-edit develop
+git push origin master develop
 git checkout -q "$START"
 echo "Έτοιμο. Στον PROD server: ./deploy.sh"
