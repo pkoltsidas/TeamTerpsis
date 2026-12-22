@@ -29,14 +29,31 @@ import java.util.List;
 @Configuration
 public class SecurityConfig {
 
+    /** Οι σελίδες ενημέρωσης του δημόσιου site: ανοιχτές μόνο για GET. */
+    static final String[] PUBLIC_GET = {
+            "/api/home", "/api/about",
+            "/api/announcements", "/api/announcements/*",
+            "/api/matches", "/api/matches/*",
+            "/api/standings", "/api/teams",
+            "/api/players", "/api/players/*", "/api/players/stats", "/api/players/stats/overview",
+            "/api/staff"
+    };
+
     /**
      * Κανόνες πρόσβασης:
      *  - /api/auth/**   : ανοιχτά (εγγραφή, σύνδεση)
      *  - /actuator/health : ανοιχτό (health check)
      *  - /api/payments/viva/webhook : ανοιχτό (η Viva δεν έχει token· το αποτέλεσμα ελέγχεται με τη Viva)
      *  - /api/payments/fake/** : ανοιχτό, αλλά υπάρχει μόνο με VIVA_ENV=fake (τοπικές δοκιμές)
+     *  - GET /api/sponsors, /api/sponsors/files/** : ανοιχτά (χορηγοί του footer· τα λογότυπα φορτώνονται με <img>)
+     *  - Δημόσιο site, ΜΟΝΟ GET: /api/home, /api/about, /api/announcements(/*), /api/matches(/*), /api/standings,
+     *    /api/teams, /api/players(/*), /api/players/stats(/overview), /api/staff
+     *    (ο επισκέπτης δεν βλέπει την ηλικία των παικτών: βλ. AppController)
      *  - /api/admin/**  : μόνο ADMIN
-     *  - όλα τα άλλα    : οποιοσδήποτε συνδεδεμένος χρήστης
+     *  - όλα τα άλλα    : οποιοσδήποτε συνδεδεμένος χρήστης (π.χ. /api/me/**, /api/users/{id}/avatar)
+     * <p>
+     * Ένα άκυρο ή ληγμένο token δεν δίνει 401 στα ανοιχτά: το JwtAuthFilter απλώς δεν ορίζει χρήστη,
+     * οπότε το αίτημα συνεχίζει ως επισκέπτης.
      */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtService jwtService,
@@ -54,6 +71,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/payments/viva/webhook").permitAll()
                         // Ψεύτικη σελίδα πληρωμής (μόνο με VIVA_ENV=fake, αλλιώς 404)
                         .requestMatchers("/api/payments/fake/**").permitAll()
+                        // Χορηγοί: το <img> δεν στέλνει token
+                        .requestMatchers(HttpMethod.GET, "/api/sponsors", "/api/sponsors/files/**").permitAll()
+                        // Δημόσιο site: μόνο ανάγνωση (POST / PUT / DELETE θέλουν σύνδεση)
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

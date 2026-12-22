@@ -77,6 +77,8 @@ services:
       MONGO_URI: mongodb://teamapp:${MONGO_PASSWORD}@mongo:27017/teamapp_audit?authSource=admin
       PAYMENT_AUDIT_RETENTION_DAYS: ${PAYMENT_AUDIT_RETENTION_DAYS:-1825}
       PAYMENTS_LOG_DIR: /app/logs
+      # Χορηγοί: λογότυπα + sponsors.yml (ο φάκελος sponsors/ του repository, έρχεται με το git pull)
+      SPONSORS_DIR: /app/sponsors
       # Η πραγματική IP του χρήστη έρχεται από τον Caddy (X-Forwarded-For): χρειάζεται για το όριο προσπαθειών σύνδεσης
       FORWARD_HEADERS_STRATEGY: native
     # Το image (JRE) δεν έχει curl/wget: ρωτάμε το /actuator/health με το /dev/tcp του bash.
@@ -84,6 +86,7 @@ services:
     # Τα logs πληρωμών μένουν στον server και μετά από restart / νέο build (tail -f logs/payments.log)
     volumes:
       - ./logs:/app/logs
+      - ./sponsors:/app/sponsors:ro
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
       interval: 10s

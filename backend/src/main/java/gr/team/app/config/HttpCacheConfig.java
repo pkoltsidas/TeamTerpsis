@@ -57,6 +57,8 @@ public class HttpCacheConfig {
         return !(path.equals("/api/me") || path.startsWith("/api/me/")
                 || path.startsWith("/api/admin/") || path.startsWith("/api/auth/")
                 // η φωτογραφία προφίλ ορίζει μόνη της cache 30 ημερών (το URL αλλάζει με κάθε νέα)
-                || path.startsWith("/api/users/"));
+                || path.startsWith("/api/users/")
+                // οι χορηγοί ορίζουν μόνοι τους public cache (λίστα 1 ώρα, λογότυπα 1 μέρα)
+                || path.equals("/api/sponsors") || path.startsWith("/api/sponsors/"));
     }
 }

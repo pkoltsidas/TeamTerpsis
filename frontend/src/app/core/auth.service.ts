@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
+import { ResponseCache } from './cache.interceptor';
 import { API_BASE } from './config';
 import { AuthResponse, User } from './models';
 
@@ -13,6 +14,7 @@ const USER_KEY = 'team.user';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly cache = inject(ResponseCache);
 
   readonly token = signal<string | null>(storageGet(TOKEN_KEY));
   readonly user = signal<User | null>(parseUser(storageGet(USER_KEY)));
@@ -72,20 +74,34 @@ export class AuthService {
     storageSet(USER_KEY, JSON.stringify(u));
   }
 
+  /**
+   * Ο χρήστης μένει στη σελίδα που ήταν (το site είναι δημόσιο),
+   * εκτός αν είναι σελίδα μόνο για μέλη: τότε στην αρχική.
+   */
   logout(): void {
     this.token.set(null);
     this.user.set(null);
     storageRemove(TOKEN_KEY);
     storageRemove(USER_KEY);
-    this.router.navigateByUrl('/login');
+    // Καμία απάντηση του προηγούμενου χρήστη στην προσωρινή μνήμη
+    this.cache.clear();
+    if (isMembersOnly(this.router.url)) this.router.navigateByUrl('/');
   }
 
   private store(r: AuthResponse): void {
+    // Νέα σύνδεση: οι απαντήσεις που κρατήσαμε ως επισκέπτης (ή ως άλλος χρήστης) δεν ισχύουν
+    if (r.token !== this.token()) this.cache.clear();
     this.token.set(r.token);
     this.user.set(r.user);
     storageSet(TOKEN_KEY, r.token);
     storageSet(USER_KEY, JSON.stringify(r.user));
   }
+}
+
+/** Οι σελίδες που θέλουν σύνδεση (authGuard): /account, /payment/…, /admin/… */
+function isMembersOnly(url: string): boolean {
+  const path = url.split(/[?#]/)[0];
+  return /^\/(account|admin)(\/|$)/.test(path) || path.startsWith('/payment/');
 }
 
 // Το localStorage μπορεί να μην είναι διαθέσιμο (π.χ. ιδιωτική περιήγηση): δεν σπάμε το app.

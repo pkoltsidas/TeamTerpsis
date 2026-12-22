@@ -1,15 +1,14 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard } from './core/guards';
+import { adminGuard, authDialogGuard, authGuard } from './core/guards';
 
 export const routes: Routes = [
-  // Σύνδεση και εγγραφή (χωρίς κάτω μενού)
-  { path: 'login', canActivate: [guestGuard], title: 'Σύνδεση', loadComponent: () => import('./pages/login').then((m) => m.Login) },
-  { path: 'register', canActivate: [guestGuard], title: 'Εγγραφή', loadComponent: () => import('./pages/register').then((m) => m.Register) },
+  // Σύνδεση και εγγραφή: παράθυρο πάνω από τη σελίδα, όχι σελίδες. Οι παλιοί σύνδεσμοι ανοίγουν την αρχική με το παράθυρο.
+  { path: 'login', canActivate: [authDialogGuard('login')], children: [] },
+  { path: 'register', canActivate: [authDialogGuard('register')], children: [] },
 
-  // Οι οθόνες του χρήστη, με το κάτω μενού
+  // Δημόσιο site, με το κάτω μενού: ανοιχτό σε όλους· μόνο λογαριασμός και πληρωμή θέλουν σύνδεση
   {
     path: '',
-    canActivate: [authGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
       { path: '', title: 'Αρχική', loadComponent: () => import('./pages/home').then((m) => m.Home) },
@@ -17,9 +16,9 @@ export const routes: Routes = [
       { path: 'matches', title: 'Αγώνες', loadComponent: () => import('./pages/matches').then((m) => m.Matches) },
       { path: 'matches/:id', title: 'Αγώνας', loadComponent: () => import('./pages/match-detail').then((m) => m.MatchDetail) },
       { path: 'standings', title: 'Βαθμολογία', loadComponent: () => import('./pages/standings').then((m) => m.Standings) },
-      { path: 'account', title: 'Ρυθμίσεις λογαριασμού', loadComponent: () => import('./pages/account').then((m) => m.Account) },
+      { path: 'account', canActivate: [authGuard], title: 'Ρυθμίσεις λογαριασμού', loadComponent: () => import('./pages/account').then((m) => m.Account) },
       // Επιστροφή από τη Viva Wallet: /payment/success?t=… ή /payment/failure
-      { path: 'payment/:result', title: 'Πληρωμή συνδρομής', loadComponent: () => import('./pages/payment-result').then((m) => m.PaymentResult) },
+      { path: 'payment/:result', canActivate: [authGuard], title: 'Πληρωμή συνδρομής', loadComponent: () => import('./pages/payment-result').then((m) => m.PaymentResult) },
       { path: 'about', title: 'Σύλλογος', loadComponent: () => import('./pages/about').then((m) => m.About) },
       { path: 'roster', title: 'Ρόστερ', loadComponent: () => import('./pages/roster').then((m) => m.Roster) },
       { path: 'roster/:id', title: 'Παίκτης', loadComponent: () => import('./pages/player').then((m) => m.PlayerPage) },

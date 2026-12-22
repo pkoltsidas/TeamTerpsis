@@ -1,7 +1,8 @@
 import { httpResource } from '@angular/common/http';
-import { Component, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { URLS } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { OUTCOME_LABEL, shortDate } from '../core/format';
 import { Match, PlayerProfile } from '../core/models';
 
@@ -134,7 +135,16 @@ export class PlayerPage {
   /** Από το URL /roster/:id */
   readonly id = input.required<string>();
 
-  protected readonly profile = httpResource<PlayerProfile>(() => URLS.player(this.id()));
+  private readonly auth = inject(AuthService);
+
+  /**
+   * Η ηλικία φαίνεται μόνο στα μέλη (ο server την κρύβει από επισκέπτες): με σύνδεση ή αποσύνδεση
+   * πάνω σε αυτή τη σελίδα ξαναφορτώνεται, χωρίς να χρειαστεί ανανέωση.
+   */
+  protected readonly profile = httpResource<PlayerProfile>(() => {
+    this.auth.token();
+    return URLS.player(this.id());
+  });
 
   protected readonly outcomeLabel = OUTCOME_LABEL;
   protected readonly shortDate = shortDate;

@@ -3,12 +3,16 @@
   display: block;
 }
 
-.admin-header {
-  background: var(--ink);
-  padding: calc(16px + env(safe-area-inset-top)) var(--gutter) 0;
+// Κινητό / tablet: μπάρα και καρτέλες μαζί, κολλημένα στην κορυφή (όπως ήταν).
+.top {
   position: sticky;
   top: 0;
   z-index: 5;
+  background: var(--ink);
+}
+
+.admin-header {
+  padding: calc(16px + env(safe-area-inset-top)) var(--gutter) 0;
 }
 
 .title-row {
@@ -57,6 +61,7 @@ h1 {
 }
 
 .tabs {
+  margin: 0 var(--gutter);
   display: flex;
   gap: 4px;
   overflow-x: auto;
@@ -84,4 +89,69 @@ h1 {
 
 .admin-body {
   padding: 24px var(--gutter) calc(40px + env(safe-area-inset-bottom));
+}
+
+// Υπολογιστής: η μπάρα σε όλο το πλάτος, από κάτω κάθετο μενού αριστερά και το περιεχόμενο δεξιά.
+@media (min-width: 900px) {
+  :host {
+    display: grid;
+    grid-template-columns: var(--gutter) 220px minmax(0, 1fr) var(--gutter);
+    align-items: start;
+  }
+
+  // Τα παιδιά του (μπάρα, μενού) γίνονται κελιά του grid
+  .top {
+    display: contents;
+  }
+
+  .admin-header {
+    grid-column: 1 / -1;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--ink);
+    padding-bottom: 14px;
+  }
+
+  .title-row {
+    padding-bottom: 0;
+  }
+
+  .tabs {
+    grid-column: 2;
+    grid-row: 2;
+    position: sticky;
+    // Ύψος μπάρας (74px) + 24px κενό
+    top: 98px;
+    margin: 24px 0 0;
+    flex-direction: column;
+    gap: 2px;
+    overflow: visible;
+    mask-image: none;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 8px;
+
+    a {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border-bottom: 0;
+      color: var(--ink-2);
+    }
+
+    a:hover {
+      background: var(--bg);
+    }
+
+    a.active {
+      background: var(--ink);
+      color: #fff;
+    }
+  }
+
+  .admin-body {
+    grid-column: 3;
+    grid-row: 2;
+    padding: 24px 0 calc(40px + env(safe-area-inset-bottom)) 24px;
+  }
 }

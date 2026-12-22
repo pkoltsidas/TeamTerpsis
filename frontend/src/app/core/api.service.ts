@@ -43,6 +43,7 @@ export const URLS = {
   player: (id: string) => `${API_BASE}/players/${id}`,
   teams: `${API_BASE}/teams`,
   about: `${API_BASE}/about`,
+  sponsors: `${API_BASE}/sponsors`,
   adminPlayers: `${API_BASE}/admin/players`,
   adminRounds: `${API_BASE}/admin/rounds`,
   adminRoundSummary: `${API_BASE}/admin/rounds/summary`,

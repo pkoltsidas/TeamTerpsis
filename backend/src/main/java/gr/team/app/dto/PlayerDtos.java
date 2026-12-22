@@ -39,5 +39,11 @@ public final class PlayerDtos {
                     p.getShirtNumber(), p.getPosition(), p.getPosition().getLabel(),
                     p.getPhotoUrl(), p.isActive(), p.getBirthDate(), age, p.getBio());
         }
+
+        /** Για επισκέπτες (χωρίς σύνδεση): χωρίς ημερομηνία γέννησης και ηλικία. */
+        public PlayerResponse withoutAge() {
+            return new PlayerResponse(id, firstName, lastName, fullName, shirtNumber, position, positionLabel,
+                    photoUrl, active, null, null, bio);
+        }
     }
 }

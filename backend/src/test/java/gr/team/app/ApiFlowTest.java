@@ -28,8 +28,9 @@ class ApiFlowTest {
 
     @Test
     void fullFlow() throws Exception {
-        // Χωρίς σύνδεση: 401
-        mvc.perform(get("/api/standings")).andExpect(status().isUnauthorized());
+        // Χωρίς σύνδεση: η βαθμολογία είναι δημόσια, ο λογαριασμός όχι (401)
+        mvc.perform(get("/api/standings")).andExpect(status().isOk());
+        mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
 
         // Εγγραφή απλού χρήστη: μπαίνει αμέσως
         String userToken = token(mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)

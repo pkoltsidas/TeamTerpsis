@@ -1,5 +1,6 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { AuthService } from '../core/auth.service';
 import { API_BASE } from '../core/config';
 
 /**
@@ -41,9 +42,12 @@ export class Avatar {
   readonly url = input<string | null>(null);
   readonly size = input(40);
 
+  private readonly auth = inject(AuthService);
+
+  // Επισκέπτης: καμία κλήση (θα έδινε 401), μόνο τα αρχικά.
   private readonly image = httpResource.blob(() => {
     const url = this.url();
-    return url ? url.replace(/^\/api/, API_BASE) : undefined;
+    return url && this.auth.isLoggedIn() ? url.replace(/^\/api/, API_BASE) : undefined;
   });
 
   protected readonly objectUrl = signal<string | null>(null);
@@ -58,7 +62,7 @@ export class Avatar {
 
   constructor() {
     effect((onCleanup) => {
-      const blob = this.url() ? this.image.value() : undefined;
+      const blob = this.url() && this.auth.isLoggedIn() ? this.image.value() : undefined;
       if (!blob) {
         this.objectUrl.set(null);
         return;

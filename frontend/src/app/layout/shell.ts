@@ -1,12 +1,19 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthDialogService } from '../core/auth-dialog.service';
+import { AuthService } from '../core/auth.service';
 import { TEAM_LOGO, TEAM_NAME } from '../core/config';
+import { AuthDialog } from '../shared/auth-dialog';
 import { UserMenu } from '../shared/user-menu';
+import { SiteFooter } from './site-footer';
 
-/** Οι οθόνες του χρήστη: μενού επάνω σε υπολογιστή, κάτω στο κινητό. */
+/**
+ * Το δημόσιο site: μενού επάνω σε υπολογιστή, κάτω στο κινητό, και το footer με τους χορηγούς.
+ * Πάνω δεξιά: το προφίλ (συνδεδεμένος) ή το κουμπί «Σύνδεση» (επισκέπτης), που ανοίγει το παράθυρο σύνδεσης.
+ */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UserMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, UserMenu, SiteFooter, AuthDialog],
   template: `
     <nav class="main-nav" aria-label="Κύριο μενού">
       <a class="brand" routerLink="/" [attr.aria-label]="teamName"><img [src]="teamLogo" alt="" width="36" height="36" /><span class="brand-name">{{ teamName }}</span></a>
@@ -34,16 +41,31 @@ import { UserMenu } from '../shared/user-menu';
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /><path d="M7 10h10M8 14h8" /></svg>
         Σύλλογος
       </a>
-      <app-user-menu class="nav-user" />
+      @if (auth.isLoggedIn()) {
+        <app-user-menu class="nav-user" />
+      } @else {
+        <button type="button" class="btn btn-primary btn-small login-btn nav-user" (click)="dialog.open('login')">Σύνδεση</button>
+      }
     </nav>
-    <!-- Στο κινητό το μενού είναι κάτω, οπότε το προφίλ μπαίνει πάνω δεξιά στη σελίδα. -->
-    <app-user-menu class="float-user" />
+    <!-- Στο κινητό το μενού είναι κάτω, οπότε το προφίλ (ή η «Σύνδεση») μπαίνει πάνω δεξιά στη σελίδα. -->
+    @if (auth.isLoggedIn()) {
+      <app-user-menu class="float-user" />
+    } @else {
+      <button type="button" class="btn btn-primary btn-small login-btn float-user" (click)="dialog.open('login')">Σύνδεση</button>
+    }
     <router-outlet />
+    <!-- Χορηγοί και επικοινωνία: μόνο στο δημόσιο site (όχι στο admin) -->
+    <app-site-footer />
+    <!-- Το παράθυρο σύνδεσης / εγγραφής: μία φορά, για όλες τις σελίδες -->
+    <app-auth-dialog />
   `,
   styles: `
-    :host { display: block; position: relative; }
+    /* Τον χώρο για το κάτω μενού του κινητού τον κρατάει πλέον το footer, όχι κάθε σελίδα. */
+    :host { display: block; position: relative; --bottom-space: 32px; }
     .nav-user { margin-left: 12px; }
     .float-user { display: none; }
+    /* Πάνω στο σκούρο μπλε της μπάρας / του header το κουμπί χρειάζεται ένα περίγραμμα για να ξεχωρίζει. */
+    .login-btn { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); white-space: nowrap; }
 
     /* ---------- Υπολογιστής: μπάρα επάνω ---------- */
     .main-nav {
@@ -129,6 +151,7 @@ import { UserMenu } from '../shared/user-menu';
         right: 16px;
         z-index: 20;
       }
+      button.float-user { display: inline-flex; }
       a:not(.brand) {
         flex: 1 1 0;
         min-width: 0;
@@ -152,6 +175,8 @@ import { UserMenu } from '../shared/user-menu';
   `,
 })
 export class Shell {
+  protected readonly auth = inject(AuthService);
+  protected readonly dialog = inject(AuthDialogService);
   protected readonly teamName = TEAM_NAME;
   protected readonly teamLogo = TEAM_LOGO;
 }

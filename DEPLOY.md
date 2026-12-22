@@ -230,6 +230,21 @@ tail -f logs/payments.log
 grep AUDIT_FALLBACK logs/payments.log      # εγγραφές που δεν έφτασαν στη Mongo
 ```
 
+## 11. Χορηγοί
+
+Τα λογότυπα και η λίστα (`sponsors/sponsors.yml`) είναι στον φάκελο `sponsors/` του repository και
+εμφανίζονται στο κάτω μέρος κάθε σελίδας. Αλλάζουν χωρίς build:
+
+1. Βάλε το λογότυπο στο `sponsors/` (jpg, jpeg, png ή webp· όχι svg) και μία γραμμή στο `sponsors.yml`
+   (όνομα, αρχείο, και προαιρετικά σύνδεσμο `https://`). Η σειρά του αρχείου είναι η σειρά στη σελίδα.
+2. `git push` και στον server `./deploy.sh`.
+
+Για αλλαγή μόνο στον server (χωρίς git): άλλαξε τα αρχεία στο `~/TeamTerpsis/sponsors/` και
+`docker compose restart backend`. Στο επόμενο `./deploy.sh` όμως ισχύει ό,τι είναι στο git.
+
+Έλεγχος: `docker compose logs backend | grep Χορηγοί` δείχνει «Χορηγοί: N από /app/sponsors»· όποια
+εγγραφή είναι λάθος (λείπει το αρχείο, σύνδεσμος χωρίς https κ.λπ.) γράφεται εκεί με τον λόγο και παραλείπεται.
+
 ## Αν κάτι δεν δουλεύει
 
 - **Δεν ανοίγει καθόλου η σελίδα:** έλεγξε το βήμα 2 (και τα δύο: Security List **και** iptables).

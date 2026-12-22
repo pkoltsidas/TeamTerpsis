@@ -1,0 +1,33 @@
+# Οι χορηγοί του footer, με τη σειρά που εμφανίζονται.
+#   name: το όνομα (φαίνεται στους αναγνώστες οθόνης και όταν δεν φορτώνει το λογότυπο)
+#   file: το λογότυπο, ΜΕΣΑ σε αυτόν τον φάκελο (jpg, jpeg, png ή webp)
+#   url:  προαιρετικά, η σελίδα του χορηγού (μόνο https://)
+# Αλλαγή: git push και ./deploy.sh στον server (ή μόνο εκεί: docker compose restart backend).
+# TODO: τα ονόματα είναι προσωρινά· βάλε τα πραγματικά (και url όπου υπάρχει).
+app:
+  sponsors:
+    items:
+      - name: "Χορηγός 1"
+        file: "Unknown.jpg"
+      - name: "Χορηγός 2"
+        file: "Unknown-2.jpg"
+      - name: "Χορηγός 3"
+        file: "Unknown-3.jpg"
+      - name: "Χορηγός 4"
+        file: "Unknown-4.jpg"
+      - name: "Χορηγός 5"
+        file: "Unknown-5.jpg"
+      - name: "Χορηγός 6"
+        file: "Unknown-6.jpg"
+      - name: "Χορηγός 7"
+        file: "Unknown-7.jpg"
+      - name: "Χορηγός 8"
+        file: "Unknown-8.jpg"
+      - name: "Χορηγός 9"
+        file: "Unknown-9.jpg"
+      - name: "Χορηγός 10"
+        file: "Unknown-10.jpg"
+      - name: "Χορηγός 11"
+        file: "Unknown-11.jpg"
+      - name: "Χορηγός 12"
+        file: "Unknown-12.jpg"

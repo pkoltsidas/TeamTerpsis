@@ -278,6 +278,13 @@ export interface TeamValue {
 }
 
 /** Στοιχεία επικοινωνίας: ό,τι είναι κενό δεν εμφανίζεται. Οι σύνδεσμοι είναι https://. */
+/** Ένας χορηγός του footer. logoUrl: στο ίδιο domain (/api/sponsors/files/…)· url: null αν δεν έχει σύνδεσμο. */
+export interface Sponsor {
+  name: string;
+  logoUrl: string;
+  url: string | null;
+}
+
 export interface TeamContact {
   phone: string;
   email: string;

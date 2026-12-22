@@ -4,9 +4,12 @@ import { RouterLink } from '@angular/router';
 import { URLS } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { TEAM_LOGO, TEAM_NAME, TEAM_SLOGAN } from '../core/config';
-import { About as AboutData, TeamContact } from '../core/models';
+import { About as AboutData } from '../core/models';
 
-/** «Σύλλογος»: περιγραφή, ιστορία και αξίες. Τα κείμενα έρχονται από τον server και τα αλλάζει ο admin. */
+/**
+ * «Σύλλογος»: περιγραφή, ιστορία και αξίες. Τα κείμενα έρχονται από τον server και τα αλλάζει ο admin.
+ * Η επικοινωνία δεν είναι εδώ: φαίνεται στο footer κάθε σελίδας (site-footer.ts).
+ */
 @Component({
   selector: 'app-about',
   imports: [RouterLink],
@@ -89,51 +92,6 @@ import { About as AboutData, TeamContact } from '../core/models';
             </ol>
           </section>
         }
-
-        <!-- Επικοινωνία -->
-        @let c = about.contact;
-        @if (hasContact(c)) {
-          <section class="card block" aria-labelledby="h-contact">
-            <h2 id="h-contact">Επικοινωνία</h2>
-            <dl class="contact">
-              @if (c.phone) {
-                <div class="row-c">
-                  <dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" /></svg>Τηλέφωνο</dt>
-                  <dd><a [href]="'tel:' + telHref(c.phone)">{{ c.phone }}</a></dd>
-                </div>
-              }
-              @if (c.email) {
-                <div class="row-c">
-                  <dt><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M22 6l-10 7L2 6" /></svg>Email</dt>
-                  <dd><a [href]="'mailto:' + c.email">{{ c.email }}</a></dd>
-                </div>
-              }
-              @if (address(c); as addr) {
-                <div class="row-c">
-                  <dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22s7-6.1 7-12a7 7 0 0 0-14 0c0 5.9 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>Διεύθυνση</dt>
-                  <dd>
-                    {{ addr }}
-                    <a class="map" [href]="mapUrl(addr)" target="_blank" rel="noopener">Άνοιγμα στον χάρτη ↗</a>
-                  </dd>
-                </div>
-              }
-              @if (c.facebookUrl || c.instagramUrl) {
-                <div class="row-c">
-                  <dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" /></svg>Social</dt>
-                  <dd class="social">
-                    @if (c.facebookUrl) { <a [href]="c.facebookUrl" target="_blank" rel="noopener">Facebook ↗</a> }
-                    @if (c.instagramUrl) { <a [href]="c.instagramUrl" target="_blank" rel="noopener">Instagram ↗</a> }
-                  </dd>
-                </div>
-              }
-            </dl>
-          </section>
-        } @else if (auth.isAdmin()) {
-          <section class="card block">
-            <h2>Επικοινωνία</h2>
-            <p class="muted">Δεν έχουν μπει ακόμα στοιχεία επικοινωνίας. <a routerLink="/admin/about">Συμπλήρωσέ τα</a>.</p>
-          </section>
-        }
       }
     </main>
   `,
@@ -150,14 +108,6 @@ import { About as AboutData, TeamContact } from '../core/models';
 
     .cols { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; align-items: start; }
     .cols.single { grid-template-columns: 1fr; }
-    .contact { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
-    .row-c { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .row-c dt { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .row-c dt svg { width: 18px; height: 18px; fill: none; stroke: var(--brand); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .row-c dd { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
-    .row-c dd a { color: var(--brand); }
-    .row-c .map { font-size: 14px; }
-    .social { flex-direction: row !important; gap: 16px !important; flex-wrap: wrap; }
     .edit-link { align-self: flex-start; margin-top: 6px; color: var(--accent); font-weight: 700; font-size: 14px; }
     .link { background: none; border: 0; padding: 0; text-decoration: underline; font-weight: 700; color: inherit; cursor: pointer; }
     .block { display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; }
@@ -187,7 +137,6 @@ import { About as AboutData, TeamContact } from '../core/models';
       .edit-link { align-self: center; }
       .facts { grid-template-columns: 1fr 1fr; }
       .cols { grid-template-columns: 1fr; }
-      .contact { grid-template-columns: 1fr; }
       .block { padding: 18px 16px; }
     }
   `,
@@ -198,23 +147,4 @@ export class About {
   protected readonly teamName = TEAM_NAME;
   protected readonly teamSlogan = TEAM_SLOGAN;
   protected readonly teamLogo = TEAM_LOGO;
-
-  protected hasContact(c: TeamContact): boolean {
-    return !!(c.phone || c.email || this.address(c) || c.facebookUrl || c.instagramUrl);
-  }
-
-  /** «Ηλέκτρας 5, 16674 Γλυφάδα» από όσα πεδία υπάρχουν. */
-  protected address(c: TeamContact): string {
-    const town = [c.postalCode, c.city].filter(Boolean).join(' ');
-    return [c.street, town].filter(Boolean).join(', ');
-  }
-
-  /** Για το tel: κρατάμε μόνο + και ψηφία. */
-  protected telHref(phone: string): string {
-    return phone.replace(/[^+0-9]/g, '');
-  }
-
-  protected mapUrl(address: string): string {
-    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address);
-  }
 }

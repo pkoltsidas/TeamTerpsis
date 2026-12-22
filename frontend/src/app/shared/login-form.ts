@@ -1,10 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
-import { TEAM_LOGO, TEAM_NAME, TEAM_SLOGAN } from '../core/config';
 import { errorMessage } from '../core/format';
 
 /** Το κλείδωμα επιβάλλεται από τον server· εδώ το κρατάμε μόνο για να επιζεί η αντίστροφη μέτρηση στο refresh. */
@@ -16,27 +14,21 @@ interface LoginLock {
   until: number; // epoch ms
 }
 
+/** Η φόρμα σύνδεσης (μέσα στο παράθυρο σύνδεσης). Τι γίνεται μετά την επιτυχία το αποφασίζει το παράθυρο. */
 @Component({
-  selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  selector: 'app-login-form',
+  imports: [ReactiveFormsModule],
   template: `
-    <div class="hero">
-      <img class="crest-img" [src]="teamLogo" alt="Σήμα ομάδας" width="110" height="114" />
-      <h1>{{ teamName }}</h1>
-      <p class="slogan">{{ teamSlogan }}</p>
-      <p>Νέα, αγώνες και βαθμολογία σε ένα μέρος</p>
-    </div>
-
-    <form class="sheet form" [formGroup]="form" (ngSubmit)="submit()">
-      <h2>Σύνδεση</h2>
+    <form class="form" [formGroup]="form" (ngSubmit)="submit()">
+      <h2 id="auth-dialog-title">Σύνδεση</h2>
       <div class="field">
-        <label for="email">Email</label>
-        <input id="email" class="input" type="email" formControlName="email" autocomplete="email" placeholder="onoma@email.gr" />
+        <label for="login-email">Email</label>
+        <input id="login-email" class="input" type="email" formControlName="email" autocomplete="email" placeholder="onoma@email.gr" />
       </div>
       <div class="field">
-        <label for="password">Κωδικός</label>
+        <label for="login-password">Κωδικός</label>
         <input
-          id="password"
+          id="login-password"
           class="input"
           type="password"
           formControlName="password"
@@ -57,18 +49,19 @@ interface LoginLock {
           Σύνδεση
         }
       </button>
-      <p class="switch">Δεν έχεις λογαριασμό; <a routerLink="/register">Εγγραφή</a></p>
+      <p class="switch">Δεν έχεις λογαριασμό; <button type="button" class="link" (click)="switchMode.emit()">Εγγραφή</button></p>
     </form>
   `,
-  styleUrl: './auth-layout.scss',
+  styleUrl: './auth-form.scss',
 })
-export class Login {
+export class LoginForm {
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
 
-  protected readonly teamName = TEAM_NAME;
-  protected readonly teamSlogan = TEAM_SLOGAN;
-  protected readonly teamLogo = TEAM_LOGO;
+  /** Επιτυχής σύνδεση. */
+  readonly done = output<void>();
+  /** «Εγγραφή»: αλλάζει φόρμα χωρίς να κλείσει το παράθυρο. */
+  readonly switchMode = output<void>();
+
   protected readonly busy = signal(false);
   private readonly error = signal('');
 
@@ -96,7 +89,7 @@ export class Login {
   );
 
   constructor() {
-    // Αν υπάρχει κλείδωμα από πριν το refresh, ξαναγεμίζουμε το email για να φανεί η μέτρηση
+    // Αν υπάρχει κλείδωμα από πριν (refresh ή κλείσιμο του παραθύρου), ξαναγεμίζουμε το email για να φανεί η μέτρηση
     const saved = this.lock();
     if (saved) this.form.controls.email.setValue(saved.email);
 
@@ -116,7 +109,7 @@ export class Login {
     this.auth.login(email, password).subscribe({
       next: () => {
         this.clearLock();
-        this.router.navigateByUrl('/');
+        this.done.emit();
       },
       error: (e: unknown) => {
         if (e instanceof HttpErrorResponse && e.status === 429) {

@@ -6,23 +6,26 @@ import { UserMenu } from '../shared/user-menu';
   selector: 'app-admin-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, UserMenu],
   template: `
-    <header class="admin-header">
-      <div class="title-row">
-        <a class="back" routerLink="/" aria-label="Πίσω στο app">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
-        </a>
-        <div>
-          <p class="tag">ADMIN</p>
-          <h1>Διαχείριση</h1>
+    <!-- Κινητό: μπάρα και καρτέλες μαζί, κολλημένα πάνω. Υπολογιστής: οι καρτέλες γίνονται κάθετο μενού αριστερά. -->
+    <div class="top">
+      <header class="admin-header">
+        <div class="title-row">
+          <a class="back" routerLink="/" aria-label="Πίσω στο app">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
+          </a>
+          <div>
+            <p class="tag">ADMIN</p>
+            <h1>Διαχείριση</h1>
+          </div>
+          <app-user-menu class="user" />
         </div>
-        <app-user-menu class="user" />
-      </div>
+      </header>
       <nav class="tabs" aria-label="Ενότητες διαχείρισης">
         @for (t of tabs; track t.path) {
-          <a [routerLink]="t.path" routerLinkActive="active">{{ t.label }}</a>
+          <a [routerLink]="t.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t.label }}</a>
         }
       </nav>
-    </header>
+    </div>
     <main class="admin-body">
       <router-outlet />
     </main>

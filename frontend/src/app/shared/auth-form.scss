@@ -1,0 +1,23 @@
+// Κοινό στυλ για τις φόρμες Σύνδεσης και Εγγραφής (μέσα στο παράθυρο σύνδεσης).
+h2 {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.switch {
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+// Μοιάζει με σύνδεσμο, αλλά είναι κουμπί: αλλάζει φόρμα, δεν πάει σε άλλη σελίδα.
+.link {
+  background: none;
+  border: 0;
+  padding: 4px 2px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--brand);
+  text-decoration: underline;
+  cursor: pointer;
+}

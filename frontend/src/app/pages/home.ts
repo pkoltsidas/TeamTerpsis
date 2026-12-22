@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { URLS } from '../core/api.service';
+import { AuthDialogService } from '../core/auth-dialog.service';
 import { AuthService } from '../core/auth.service';
 import { TEAM_NAME, TEAM_SLOGAN } from '../core/config';
 import { OUTCOME_LABEL, daysUntil, matchDay, opponent, posted, score, time } from '../core/format';
@@ -14,13 +15,26 @@ import { Crest } from '../shared/crest';
   template: `
     <header class="top">
       <div>
-        <p class="hello">Καλώς ήρθες{{ auth.firstName() ? ', ' + auth.firstName() : '' }}</p>
+        <p class="hello">Καλώς ήρθες{{ auth.isLoggedIn() && auth.firstName() ? ', ' + auth.firstName() : '' }}</p>
         <h1>{{ teamName }}</h1>
         <p class="slogan">{{ teamSlogan }}</p>
       </div>
     </header>
 
     <main class="content">
+      <!-- Μόνο για επισκέπτες: πρόσκληση για εγγραφή -->
+      @if (!auth.isLoggedIn()) {
+        <section class="card join" aria-labelledby="h-join">
+          <h2 id="h-join">Γίνε μέλος της Τερψιθέας</h2>
+          <ul>
+            <li>Συνδρομή μέλους: στηρίζεις την ομάδα της γειτονιάς σου.</li>
+            <li>Πόντοι από κάθε γκολ του αγαπημένου σου παίκτη.</li>
+            <li>Δώρα του συλλόγου με τους πόντους σου.</li>
+          </ul>
+          <button type="button" class="btn btn-primary" (click)="authDialog.open('register', '/account?tab=rewards')">Εγγραφή</button>
+        </section>
+      }
+
       @if (home.error()) {
         <p class="error-box" role="alert">Δεν φορτώθηκαν τα δεδομένα. <button class="link" type="button" (click)="home.reload()">Δοκίμασε ξανά</button></p>
       } @else if (!home.hasValue()) {
@@ -133,11 +147,16 @@ import { Crest } from '../shared/crest';
     .accent { color: var(--accent); }
     .news { display: flex; flex-direction: column; gap: 4px; }
     .news .title { font-size: 15px; font-weight: 700; }
+    .join { padding: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; box-shadow: 0 6px 20px rgba(10, 42, 92, 0.14); }
+    .join h2 { font-size: 19px; font-weight: 800; }
+    .join ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); font-size: 15px; }
+    @media (min-width: 768px) { .join { padding: 24px 32px; } }
     .link { background: none; border: 0; padding: 0; text-decoration: underline; font-weight: 700; color: inherit; cursor: pointer; }
   `,
 })
 export class Home {
   protected readonly auth = inject(AuthService);
+  protected readonly authDialog = inject(AuthDialogService);
   protected readonly teamName = TEAM_NAME;
   protected readonly teamSlogan = TEAM_SLOGAN;
   protected readonly home = httpResource<HomeData>(() => URLS.home);

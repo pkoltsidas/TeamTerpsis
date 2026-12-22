@@ -18,11 +18,16 @@ import gr.team.app.service.LeagueService;
 import gr.team.app.service.MatchDetailService;
 import gr.team.app.service.PlayerStatsService;
 import gr.team.app.service.StaffService;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Ό,τι βλέπει κάθε συνδεδεμένος χρήστης: μία ομάδα endpoints για κάθε οθόνη του app. */
+/**
+ * Οι σελίδες ενημέρωσης του app: μία ομάδα endpoints για κάθε οθόνη. Ανοιχτές και για επισκέπτες
+ * (δημόσιο site, μόνο GET), εκτός από την ηλικία των παικτών που τη βλέπουν μόνο τα μέλη.
+ */
 @RestController
 @RequestMapping("/api")
 public class AppController {
@@ -100,8 +105,9 @@ public class AppController {
     }
 
     @GetMapping("/players")
-    public List<PlayerResponse> roster() {
-        return content.activeRoster();
+    public List<PlayerResponse> roster(Authentication auth) {
+        List<PlayerResponse> roster = content.activeRoster();
+        return isMember(auth) ? roster : roster.stream().map(PlayerResponse::withoutAge).toList();
     }
 
     /** Στατιστικά σεζόν: συμμετοχές, λεπτά, γκολ, ασίστ, κάρτες (από τους ολοκληρωμένους αγώνες μας). */
@@ -118,8 +124,10 @@ public class AppController {
 
     /** Ένας παίκτης: στοιχεία, σύνολα και αγώνας-αγώνας. */
     @GetMapping("/players/{id}")
-    public PlayerProfile player(@PathVariable String id) {
-        return stats.profile(id);
+    public PlayerProfile player(@PathVariable String id, Authentication auth) {
+        PlayerProfile profile = stats.profile(id);
+        return isMember(auth) ? profile
+                : new PlayerProfile(profile.player().withoutAge(), profile.totals(), profile.matches());
     }
 
     /** Τεχνικό επιτελείο (ενεργοί): προπονητής, γυμναστής, ιατρός. */
@@ -131,5 +139,13 @@ public class AppController {
     @GetMapping("/teams")
     public List<TeamResponse> teams() {
         return league.allTeams();
+    }
+
+    /**
+     * Η ηλικία των παικτών είναι μόνο για μέλη. Κρύβεται εδώ, ΜΕΤΑ το cache των services: το cached αποτέλεσμα
+     * είναι ίδιο για όλους, και το ETag βγαίνει από την τελική απάντηση (άλλο για επισκέπτη, άλλο για μέλος).
+     */
+    private static boolean isMember(Authentication auth) {
+        return auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken);
     }
 }
