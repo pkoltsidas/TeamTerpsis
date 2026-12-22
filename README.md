@@ -11,14 +11,14 @@
 
 | Branch | Περιβάλλον | Πότε αλλάζει |
 |---|---|---|
-| `develop` | **QA** server (δοκιμές) | κάθε φορά που κάνεις push στο `develop` |
+| `qa` | **QA** server (δοκιμές) | κάθε φορά που κάνεις push στο `qa` |
 | `master` | **PROD** server | μόνο με `./promote.sh`, αφού εγκριθεί το QA |
 
 ## Ροή μιας αλλαγής
 
-1. Δουλεύεις στο branch **`develop`**: αλλαγή, δοκιμή τοπικά, commit, `git push`.
+1. Δουλεύεις στο branch **`qa`**: αλλαγή, δοκιμή τοπικά, commit, `git push`.
 2. Στον QA server: `./deploy.sh` → οι testers δοκιμάζουν.
-3. Όταν το QA είναι εντάξει, στο Mac: `./promote.sh` (περνάει το `develop` στο `master` και κάνει push).
+3. Όταν το QA είναι εντάξει, στο Mac: `./promote.sh` (περνάει το `qa` στο `master` και κάνει push).
 4. Στον PROD server: `./deploy.sh` (κρατάει πρώτα backup της βάσης).
 
 Ποτέ commit απευθείας στο `master`.
