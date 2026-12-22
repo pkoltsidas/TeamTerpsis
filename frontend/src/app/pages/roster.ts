@@ -63,15 +63,13 @@ type StatKey = 'appearances' | 'minutes' | 'goals' | 'assists' | 'yellowCards' |
               <div class="grid">
                 @for (p of g.players; track p.id) {
                   <a class="card card-link player" [routerLink]="['/roster', p.id]">
+                    <!-- Φωτογραφία ή τα αρχικά του· το νούμερο φανέλας είναι στη σελίδα του παίκτη -->
                     @if (p.photoUrl) {
                       <img class="photo" [src]="p.photoUrl" alt="" />
                     } @else {
-                      <span class="no" aria-hidden="true">{{ p.shirtNumber ?? '–' }}</span>
+                      <span class="no" aria-hidden="true">{{ initials(p.fullName) }}</span>
                     }
-                    <span class="name">
-                      {{ p.fullName }}
-                      @if (p.photoUrl && p.shirtNumber) { <span class="muted small">#{{ p.shirtNumber }}</span> }
-                    </span>
+                    <span class="name">{{ p.fullName }}</span>
                     <svg class="chev" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg>
                   </a>
                 }
@@ -234,9 +232,9 @@ type StatKey = 'appearances' | 'minutes' | 'goals' | 'assists' | 'yellowCards' |
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .player { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
     .no, .photo { width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; }
-    .no { background: var(--brand); color: var(--accent); font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .no { background: var(--brand); color: var(--accent); font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
     .photo { object-fit: cover; }
-    .staff-badge { background: var(--accent); color: var(--brand-dark); font-size: 14px; }
+    .staff-badge { background: var(--accent); color: var(--brand-dark); }
     .role { font-size: 12px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: 0.04em; }
     .name { flex: 1; font-size: 14px; font-weight: 700; line-height: 1.25; min-width: 0; display: flex; flex-direction: column; }
     /* Στο στενό κινητό μία κάρτα ανά γραμμή, ώστε τα μεγάλα ονόματα να μην ακουμπούν το βελάκι. */

@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { AdminApi, URLS } from '../core/api.service';
+import { RewardsStatus } from '../core/rewards-status.service';
 import { errorMessage, shortDate } from '../core/format';
 import { MemberPoints, Redemption, RedemptionStatus, RewardItem, RewardsOverview } from '../core/models';
 
@@ -193,6 +194,7 @@ const STATUS: Record<RedemptionStatus, { label: string; cls: string }> = {
 })
 export class AdminRewards {
   private readonly api = inject(AdminApi);
+  private readonly rewardsStatus = inject(RewardsStatus);
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly data = httpResource<RewardsOverview>(() => URLS.adminRewards);
@@ -319,6 +321,8 @@ export class AdminRewards {
         this.busy.set(false);
         this.data.set(overview);
         this.done.set(success);
+        // Το νούμερο στην καρτέλα «Επιβραβεύσεις» να ακολουθεί την ολοκλήρωση / απόρριψη
+        this.rewardsStatus.refresh();
         after?.();
       },
       error: (e) => {

@@ -106,10 +106,13 @@ class RewardFlowTest {
         manualPayment(fan1Id, 2);
         balance(fan1, 70, 0);
 
-        // Εξαργύρωση: το εισιτήριο θέλει 100 → δεν φτάνουν
+        // Εξαργύρωση: το εισιτήριο θέλει 100 → δεν φτάνουν (και η σύνοψη δεν δείχνει διαθέσιμο δώρο)
         String ticket = JsonPath.read(mvc.perform(get("/api/me/rewards").header("Authorization", fan1))
                 .andReturn().getResponse().getContentAsString(), "$.catalog[0].id");
         redeem(fan1, ticket).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/me/rewards/summary").header("Authorization", fan1))
+                .andExpect(jsonPath("$.balance").value(70))
+                .andExpect(jsonPath("$.affordableRewardIds.length()").value(0));
 
         // Ο admin προσθέτει 50 → 120. Ο απλός χρήστης δεν μπορεί
         mvc.perform(post("/api/admin/rewards/members/" + fan1Id + "/adjust").header("Authorization", fan1)
@@ -117,6 +120,11 @@ class RewardFlowTest {
                 .andExpect(status().isForbidden());
         adjust(fan1Id, 50);
         balance(fan1, 120, 0);
+        mvc.perform(get("/api/me/rewards/summary").header("Authorization", fan1))
+                .andExpect(jsonPath("$.balance").value(120))
+                .andExpect(jsonPath("$.available").value(120))
+                .andExpect(jsonPath("$.affordableRewardIds[0]").value(ticket));
+        mvc.perform(get("/api/me/rewards/summary")).andExpect(status().isUnauthorized());
 
         // Αίτημα: 100 δεσμεύονται, δεύτερο ίδιο αίτημα δεν χωράει. Ακύρωση → αποδεσμεύονται
         String req = JsonPath.read(redeem(fan1, ticket).andExpect(status().isOk())
@@ -131,6 +139,15 @@ class RewardFlowTest {
 
         // Νέο αίτημα, ο admin το βλέπει στην αναμονή και το ολοκληρώνει: αφαιρούνται οι πόντοι
         req = JsonPath.read(redeem(fan1, ticket).andReturn().getResponse().getContentAsString(), "$.redemptions[0].id");
+        // Δεσμευμένοι πόντοι: δεν φτάνουν για δεύτερο, άρα κανένα «διαθέσιμο δώρο»
+        mvc.perform(get("/api/me/rewards/summary").header("Authorization", fan1))
+                .andExpect(jsonPath("$.available").value(20))
+                .andExpect(jsonPath("$.affordableRewardIds.length()").value(0));
+        // Το νούμερο του admin: 1 αίτημα σε αναμονή· ο απλός χρήστης δεν το βλέπει
+        mvc.perform(get("/api/admin/rewards/pending-count").header("Authorization", admin))
+                .andExpect(jsonPath("$.count").value(1));
+        mvc.perform(get("/api/admin/rewards/pending-count").header("Authorization", fan1))
+                .andExpect(status().isForbidden());
         mvc.perform(get("/api/admin/rewards").header("Authorization", admin))
                 .andExpect(jsonPath("$.pending.length()").value(1))
                 .andExpect(jsonPath("$.pending[0].userName").value("Φίλος Ένα"));
@@ -139,6 +156,8 @@ class RewardFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pending.length()").value(0))
                 .andExpect(jsonPath("$.recent[0].status").value("COMPLETED"));
+        mvc.perform(get("/api/admin/rewards/pending-count").header("Authorization", admin))
+                .andExpect(jsonPath("$.count").value(0));
         balance(fan1, 20, 0);
         mvc.perform(get("/api/me/rewards").header("Authorization", fan1))
                 .andExpect(jsonPath("$.history[0].reason").value("REDEMPTION"))

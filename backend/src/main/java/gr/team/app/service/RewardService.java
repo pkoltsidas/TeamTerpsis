@@ -82,6 +82,18 @@ public class RewardService {
                         .map(PointEntryResponse::from).toList());
     }
 
+    /** Οι πόντοι μου και τα δώρα που μπορώ να πάρω τώρα (για το μενού και την ειδοποίηση). */
+    public RewardSummary summary(String email) {
+        AppUser u = user(email);
+        int balance = entries.balance(u.getId());
+        int available = balance - redemptions.pendingPoints(u.getId());
+        List<String> affordable = rewards.findByActiveTrueOrderByCostPointsAscNameAsc().stream()
+                .filter(r -> r.getCostPoints() <= available)
+                .map(Reward::getId)
+                .toList();
+        return new RewardSummary(balance, available, affordable);
+    }
+
     /** Νέος αγαπημένος (ή κανένας, με null). Μετράει από τον επόμενο αγώνα που θα ξεκινήσει. */
     @Transactional
     public MyRewards setFavorite(String email, String playerId) {
@@ -247,6 +259,10 @@ public class RewardService {
     }
 
     // ---------- Admin ----------
+
+    public PendingCount pendingCount() {
+        return new PendingCount(redemptions.countByStatus(RedemptionStatus.PENDING));
+    }
 
     public AdminRewards overview() {
         Map<String, Integer> balances = sums(entries.balancePerUser());

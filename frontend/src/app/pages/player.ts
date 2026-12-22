@@ -3,7 +3,7 @@ import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { URLS } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { OUTCOME_LABEL, shortDate } from '../core/format';
+import { OUTCOME_LABEL, initials, shortDate } from '../core/format';
 import { Match, PlayerProfile } from '../core/models';
 
 /** Η σελίδα ενός παίκτη: στοιχεία, σύνολα σεζόν και αγώνας-αγώνας. */
@@ -22,7 +22,8 @@ import { Match, PlayerProfile } from '../core/models';
           @if (p.photoUrl) {
             <img class="photo" [src]="p.photoUrl" alt="" />
           } @else {
-            <span class="big-no" aria-hidden="true">{{ p.shirtNumber ?? '–' }}</span>
+            <!-- Χωρίς φωτογραφία: τα αρχικά του (το νούμερο φανέλας είναι στις λεπτομέρειες, δίπλα) -->
+            <span class="big-no" aria-hidden="true">{{ initials(p.fullName) }}</span>
           }
           <div class="who">
             <h1>{{ p.fullName }}</h1>
@@ -100,7 +101,7 @@ import { Match, PlayerProfile } from '../core/models';
     .hero { display: flex; align-items: center; gap: 18px; margin-top: 6px; }
     .photo, .big-no { width: 84px; height: 84px; border-radius: 20px; flex-shrink: 0; }
     .photo { object-fit: cover; border: 3px solid #fff; }
-    .big-no { background: var(--accent); color: var(--brand-dark); font-size: 36px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .big-no { background: var(--accent); color: var(--brand-dark); font-size: 30px; font-weight: 800; letter-spacing: 0.02em; display: flex; align-items: center; justify-content: center; }
     .who { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
     .who h1 { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
 
@@ -148,6 +149,7 @@ export class PlayerPage {
 
   protected readonly outcomeLabel = OUTCOME_LABEL;
   protected readonly shortDate = shortDate;
+  protected readonly initials = initials;
 
   /** «εντός με Ομάδα Β» / «εκτός με Ομάδα Β» */
   protected opponentLine(m: Match): string {

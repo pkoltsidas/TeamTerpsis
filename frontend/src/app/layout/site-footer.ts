@@ -19,7 +19,7 @@ import { About, Sponsor, TeamContact } from '../core/models';
         <section class="sponsors" aria-labelledby="h-sponsors">
           <h2 id="h-sponsors">Οι χορηγοί μας</h2>
           <p class="thanks">Ευχαριστούμε όσους στηρίζουν την ομάδα.</p>
-          <ul class="sponsor-grid">
+          <ul class="sponsor-grid" [style.--per-row]="perRow()">
             @for (s of sponsors(); track s.logoUrl) {
               <li>
                 @if (s.url) {
@@ -111,7 +111,12 @@ import { About, Sponsor, TeamContact } from '../core/models';
     }
     .sponsors h2 { text-align: center; color: var(--ink); font-size: 20px; font-weight: 800; }
     .thanks { text-align: center; color: var(--muted); font-size: 14px; margin: 4px 0 20px; }
-    .sponsor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    /*
+     * Πόσοι ανά σειρά: το perRow() (το πολύ 5). Η τελευταία σειρά, αν δεν είναι γεμάτη, στοιχίζεται στο κέντρο.
+     * Κάθε κάρτα έχει το πλάτος της σειράς διά perRow, αλλά όχι πάνω από 240px (λίγοι χορηγοί = όχι τεράστιες κάρτες).
+     */
+    .sponsor-grid { --gap: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+    .sponsor-grid li { flex: 0 0 min(240px, calc((100% - (var(--per-row) - 1) * var(--gap)) / var(--per-row))); min-width: 0; }
     .sponsor {
       display: flex;
       align-items: center;
@@ -181,7 +186,8 @@ import { About, Sponsor, TeamContact } from '../core/models';
 
     /* ---------- Ίδιο query με το κάτω μενού (shell.ts): το footer τελειώνει πάνω από το μενού ---------- */
     @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
-      .sponsor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      /* Στο κινητό πάντα 2 ανά σειρά (ο μονός τελευταίος στο κέντρο) */
+      .sponsor-grid { --per-row: 2 !important; --gap: 10px; }
       .sponsor { height: 88px; }
       .dark { padding-bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom)); }
     }
@@ -202,6 +208,24 @@ export class SiteFooter {
 
   /** Σε σφάλμα: κενή λίστα, οπότε η ενότητα δεν εμφανίζεται. */
   protected readonly sponsors = computed(() => (this.sponsorList.hasValue() ? this.sponsorList.value() : []));
+  /**
+   * Χορηγοί ανά σειρά (το πολύ 5):
+   *  - έως 5: όλοι σε μία σειρά
+   *  - 6–10: ζυγός → δύο σειρές των μισών (6 → 3+3, 8 → 4+4, 10 → 5+5)·
+   *          μονός που διαιρείται με το 3 → τριάδες (9 → 3+3+3)· αλλιώς (7) → 4 και 3 από κάτω, στο κέντρο
+   *  - πάνω από 10: πεντάδες, η τελευταία σειρά (ό,τι περισσεύει) στο κέντρο
+   */
+  protected readonly perRow = computed(() => {
+    const n = this.sponsors().length;
+    if (n <= 5) return Math.max(n, 1);
+    if (n <= 10) {
+      if (n % 2 === 0) return n / 2;
+      if (n % 3 === 0) return 3;
+      return Math.ceil(n / 2);
+    }
+    return 5;
+  });
+
   /** Σε σφάλμα: null, οπότε οι στήλες επικοινωνίας και social δεν εμφανίζονται. */
   protected readonly contact = computed<TeamContact | null>(() => (this.about.hasValue() ? this.about.value().contact : null));
 

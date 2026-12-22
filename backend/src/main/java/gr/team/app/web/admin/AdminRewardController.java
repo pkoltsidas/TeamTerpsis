@@ -21,6 +21,12 @@ public class AdminRewardController {
         return rewards.overview();
     }
 
+    /** Το νούμερο στην καρτέλα «Επιβραβεύσεις»: αιτήματα που περιμένουν. */
+    @GetMapping("/pending-count")
+    public PendingCount pendingCount() {
+        return rewards.pendingCount();
+    }
+
     @PutMapping("/rules")
     public AdminRewards rules(@Valid @RequestBody RulesRequest req) {
         return rewards.updateRules(req);

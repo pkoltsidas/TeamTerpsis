@@ -1,10 +1,12 @@
 import { Component, ElementRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { RewardsStatus } from '../core/rewards-status.service';
 import { Avatar } from './avatar';
 
 /**
- * Το εικονίδιο προφίλ (πάνω δεξιά): η φωτογραφία ή τα αρχικά του λογαριασμού.
+ * Το εικονίδιο προφίλ (πάνω δεξιά): η φωτογραφία ή τα αρχικά του λογαριασμού, και δίπλα οι πόντοι του μέλους
+ * (σύνδεσμος στις επιβραβεύσεις· ο admin δεν μαζεύει πόντους, οπότε δεν τους βλέπει).
  * Με κλικ ανοίγει μενού: Ρυθμίσεις λογαριασμού, Διαχείριση (μόνο για admin) και Αποσύνδεση.
  */
 @Component({
@@ -15,6 +17,13 @@ import { Avatar } from './avatar';
     '(document:keydown.escape)': 'close()',
   },
   template: `
+    @let points = rewards.points();
+    @if (points !== null) {
+      <a class="points" routerLink="/account" [queryParams]="{ tab: 'rewards' }" [attr.aria-label]="points + ' πόντοι: οι επιβραβεύσεις μου'">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
+        {{ points }}<span class="unit">&nbsp;πόντοι</span>
+      </a>
+    }
     <button
       type="button"
       class="avatar"
@@ -55,7 +64,26 @@ import { Avatar } from './avatar';
     }
   `,
   styles: `
-    :host { position: relative; display: inline-block; }
+    :host { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+    .points {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 32px;
+      padding: 0 12px 0 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .points:hover { background: rgba(255, 255, 255, 0.24); }
+    .points:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .points svg { width: 16px; height: 16px; fill: #f2c200; stroke: none; }
+    /* Στο κινητό μόνο το νούμερο, για να χωράει δίπλα στο προφίλ */
+    @media (max-width: 767px) { .unit { display: none; } }
     .avatar {
       width: 40px;
       height: 40px;
@@ -117,6 +145,7 @@ import { Avatar } from './avatar';
 })
 export class UserMenu {
   protected readonly auth = inject(AuthService);
+  protected readonly rewards = inject(RewardsStatus);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly open = signal(false);

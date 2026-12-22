@@ -1,6 +1,6 @@
 import { Component, ElementRef, afterRenderEffect, inject, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthDialogService } from '../core/auth-dialog.service';
+import { AuthDialogService, AuthMode } from '../core/auth-dialog.service';
 import { TEAM_LOGO, TEAM_NAME } from '../core/config';
 import { LoginForm } from './login-form';
 import { RegisterForm } from './register-form';
@@ -18,7 +18,7 @@ import { RegisterForm } from './register-form';
       #dlg
       aria-labelledby="auth-dialog-title"
       (close)="onClosed()"
-      (mousedown)="downOnBackdrop = $event.target === dlg"
+      (mousedown)="onMouseDown($event, dlg)"
       (click)="onClick($event, dlg)"
     >
       <div class="body">
@@ -118,6 +118,12 @@ export class AuthDialog {
 
   /** Το κουμπί (ή ο σύνδεσμος) που το άνοιξε: εκεί γυρίζει η εστίαση όταν κλείσει. */
   private opener: HTMLElement | null = null;
+  /**
+   * Η φόρμα στην οποία έχουμε ήδη βάλει την εστίαση. Εστιάζουμε ΜΟΝΟ όταν ανοίγει το παράθυρο ή αλλάζει φόρμα:
+   * αν το κάναμε σε κάθε render (π.χ. σε κάθε πλήκτρο ή στη μέτρηση του κλειδώματος), ο χρήστης θα γύριζε
+   * συνέχεια στο email και δεν θα μπορούσε να γράψει τον κωδικό.
+   */
+  private focusedMode: AuthMode | null = null;
   /** Το κλικ ξεκίνησε έξω από το παράθυρο (όχι επιλογή κειμένου που τελείωσε έξω). */
   protected downOnBackdrop = false;
 
@@ -131,11 +137,23 @@ export class AuthDialog {
           this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           el.showModal();
         }
-        el.querySelector<HTMLInputElement>('input')?.focus();
-      } else if (el.open) {
-        el.close();
+        if (mode !== this.focusedMode) {
+          this.focusedMode = mode;
+          el.querySelector<HTMLInputElement>('input')?.focus();
+        }
+      } else {
+        this.focusedMode = null;
+        if (el.open) el.close();
       }
     });
+  }
+
+  /**
+   * Μέθοδος και όχι έκφραση στο template: το «downOnBackdrop = …» επιστρέφει false σε κλικ πάνω σε πεδίο,
+   * και το Angular τότε καλεί preventDefault(), οπότε το πεδίο δεν έπαιρνε ποτέ την εστίαση.
+   */
+  protected onMouseDown(event: MouseEvent, el: HTMLDialogElement): void {
+    this.downOnBackdrop = event.target === el;
   }
 
   /** Κλικ στο backdrop: ο στόχος είναι το ίδιο το <dialog> (το .body καλύπτει όλο το περιεχόμενο). */
@@ -147,6 +165,7 @@ export class AuthDialog {
   /** Κλείσιμο από τον browser (Esc) ή από εμάς: ενημερώνουμε το service και επιστρέφουμε την εστίαση. */
   protected onClosed(): void {
     if (this.dialog.mode() !== null) this.dialog.close();
+    this.focusedMode = null;
     const opener = this.opener;
     this.opener = null;
     if (opener?.isConnected) opener.focus();

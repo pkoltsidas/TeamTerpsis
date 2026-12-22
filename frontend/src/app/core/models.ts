@@ -465,6 +465,19 @@ export interface PointEntry {
   createdAt: string;
 }
 
+/** Σύνοψη για το μενού (πόντοι) και την ειδοποίηση «Ένα δώρο περιμένει». */
+export interface RewardSummary {
+  balance: number;
+  available: number;
+  /** Τα δώρα που μπορώ να πάρω τώρα (κόστος ≤ available). */
+  affordableRewardIds: string[];
+}
+
+/** Αιτήματα εξαργύρωσης που περιμένουν τον admin. */
+export interface PendingCount {
+  count: number;
+}
+
 export interface MyRewards {
   /** Όλοι οι πόντοι μου. */
   balance: number;

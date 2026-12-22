@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RewardsStatus } from '../core/rewards-status.service';
 import { UserMenu } from '../shared/user-menu';
 
 @Component({
@@ -22,7 +23,14 @@ import { UserMenu } from '../shared/user-menu';
       </header>
       <nav class="tabs" aria-label="Ενότητες διαχείρισης">
         @for (t of tabs; track t.path) {
-          <a [routerLink]="t.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ t.label }}</a>
+          <a [routerLink]="t.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+            {{ t.label }}
+            <!-- Αιτήματα εξαργύρωσης που περιμένουν -->
+            @if (t.path === 'rewards' && rewards.pendingCount(); as n) {
+              <span class="count" aria-hidden="true">{{ n }}</span>
+              <span class="sr-only">({{ n }} {{ n === 1 ? 'αίτημα περιμένει' : 'αιτήματα περιμένουν' }})</span>
+            }
+          </a>
         }
       </nav>
     </div>
@@ -33,6 +41,7 @@ import { UserMenu } from '../shared/user-menu';
   styleUrl: './admin.scss',
 })
 export class AdminShell {
+  protected readonly rewards = inject(RewardsStatus);
   protected readonly tabs = [
     { path: 'results', label: 'Αποτελέσματα' },
     { path: 'announcements', label: 'Ανακοινώσεις' },

@@ -32,6 +32,8 @@ public interface RedemptionRepository extends JpaRepository<Redemption, String> 
     @Query("select r.userId, sum(r.costPoints) from Redemption r where r.status = gr.team.app.model.RedemptionStatus.PENDING group by r.userId")
     List<Object[]> pendingPerUser();
 
+    long countByStatus(RedemptionStatus status);
+
     boolean existsByRewardIdAndStatus(String rewardId, RedemptionStatus status);
 
     @Modifying

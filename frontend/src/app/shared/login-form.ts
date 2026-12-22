@@ -40,7 +40,7 @@ interface LoginLock {
       @if (message()) {
         <p id="login-error" class="error-box" role="alert">{{ message() }}</p>
       }
-      <button class="btn btn-primary" type="submit" [disabled]="form.invalid || busy() || locked()">
+      <button class="btn btn-primary" type="submit" [disabled]="busy() || locked()">
         @if (busy()) {
           Σύνδεση…
         } @else if (locked()) {
@@ -102,7 +102,17 @@ export class LoginForm {
   }
 
   protected submit(): void {
-    if (this.form.invalid || this.busy() || this.locked()) return;
+    if (this.busy() || this.locked()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      const { email, password } = this.form.controls;
+      this.error.set(
+        email.hasError('required') || password.hasError('required')
+          ? 'Συμπλήρωσε email και κωδικό.'
+          : 'Το email δεν είναι έγκυρο.',
+      );
+      return;
+    }
     const { email, password } = this.form.getRawValue();
     this.busy.set(true);
     this.error.set('');

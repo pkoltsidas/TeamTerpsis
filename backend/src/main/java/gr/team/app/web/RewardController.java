@@ -3,6 +3,7 @@ package gr.team.app.web;
 import gr.team.app.dto.RewardDtos.FavoriteRequest;
 import gr.team.app.dto.RewardDtos.MyRewards;
 import gr.team.app.dto.RewardDtos.RedeemRequest;
+import gr.team.app.dto.RewardDtos.RewardSummary;
 import gr.team.app.service.RewardService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
@@ -22,6 +23,12 @@ public class RewardController {
     @GetMapping
     public MyRewards mine(Authentication auth) {
         return rewards.mine(auth.getName());
+    }
+
+    /** Πόντοι και δώρα που μπορώ να πάρω: για το μενού (πόντοι) και την ειδοποίηση «Ένα δώρο περιμένει». */
+    @GetMapping("/summary")
+    public RewardSummary summary(Authentication auth) {
+        return rewards.summary(auth.getName());
     }
 
     @PutMapping("/favorite")

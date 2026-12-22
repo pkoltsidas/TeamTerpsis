@@ -1,8 +1,9 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { RewardsApi, URLS } from '../core/api.service';
+import { RewardsStatus } from '../core/rewards-status.service';
 import { errorMessage, shortDate } from '../core/format';
 import { MyRewards, Player, RedemptionStatus, RewardItem } from '../core/models';
 
@@ -228,6 +229,7 @@ const STATUS: Record<RedemptionStatus, { label: string; cls: string }> = {
 })
 export class RewardsPanel {
   private readonly api = inject(RewardsApi);
+  private readonly rewardsStatus = inject(RewardsStatus);
 
   protected readonly data = httpResource<MyRewards>(() => URLS.myRewards);
   private readonly players = httpResource<Player[]>(() => URLS.players);
@@ -248,6 +250,10 @@ export class RewardsPanel {
   );
 
   constructor() {
+    // Ο χρήστης βλέπει τα δώρα: η ειδοποίηση «Ένα δώρο περιμένει» δεν χρειάζεται όσο είναι εδώ (και μετά, για τα ίδια δώρα).
+    this.rewardsStatus.viewingRewards.set(true);
+    inject(DestroyRef).onDestroy(() => this.rewardsStatus.viewingRewards.set(false));
+
     // Η λίστα δείχνει τον τρέχοντα αγαπημένο μόλις φορτωθεί (και μετά από κάθε αλλαγή).
     effect(() => {
       if (this.data.hasValue()) this.chosen.set(this.data.value().favorite?.playerId ?? null);
@@ -283,6 +289,8 @@ export class RewardsPanel {
         this.busy.set(false);
         this.data.set(r);
         this.done.set(success);
+        // Οι πόντοι στο μενού (και η ειδοποίηση) να ακολουθούν την εξαργύρωση / ακύρωση
+        this.rewardsStatus.refresh();
       },
       error: (e) => {
         this.busy.set(false);

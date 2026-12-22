@@ -54,6 +54,12 @@ public final class RewardDtos {
                             List<RewardItem> catalog, List<RedemptionResponse> redemptions,
                             List<PointEntryResponse> history) { }
 
+    /**
+     * Σύνοψη για το μενού και την ειδοποίηση (μικρή, ώστε να ζητιέται συχνά): οι πόντοι μου και
+     * ποια δώρα μπορώ να πάρω τώρα (κόστος ≤ available). Το frontend θυμάται ποια έχει ήδη δει ο χρήστης.
+     */
+    public record RewardSummary(int balance, int available, List<String> affordableRewardIds) { }
+
     /** playerId null = χωρίς αγαπημένο. */
     public record FavoriteRequest(@Size(max = 12) String playerId) { }
 
@@ -78,6 +84,9 @@ public final class RewardDtos {
                                 @Size(max = 500) String description,
                                 @Min(1) @Max(1_000_000) int costPoints,
                                 Boolean active) { }
+
+    /** Πόσα αιτήματα εξαργύρωσης περιμένουν τον admin (το νούμερο στην καρτέλα «Επιβραβεύσεις»). */
+    public record PendingCount(long count) { }
 
     public record ResolveRequest(@Size(max = 200) String note) { }
 

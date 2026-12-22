@@ -4,6 +4,7 @@ import { AuthDialogService } from '../core/auth-dialog.service';
 import { AuthService } from '../core/auth.service';
 import { TEAM_LOGO, TEAM_NAME } from '../core/config';
 import { AuthDialog } from '../shared/auth-dialog';
+import { GiftNotice } from '../shared/gift-notice';
 import { UserMenu } from '../shared/user-menu';
 import { SiteFooter } from './site-footer';
 
@@ -13,7 +14,7 @@ import { SiteFooter } from './site-footer';
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UserMenu, SiteFooter, AuthDialog],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, UserMenu, SiteFooter, AuthDialog, GiftNotice],
   template: `
     <nav class="main-nav" aria-label="Κύριο μενού">
       <a class="brand" routerLink="/" [attr.aria-label]="teamName"><img [src]="teamLogo" alt="" width="36" height="36" /><span class="brand-name">{{ teamName }}</span></a>
@@ -53,6 +54,8 @@ import { SiteFooter } from './site-footer';
     } @else {
       <button type="button" class="btn btn-primary btn-small login-btn float-user" (click)="dialog.open('login')">Σύνδεση</button>
     }
+    <!-- «Ένα δώρο περιμένει»: όταν το μέλος έφτασε τους πόντους για κάποιο δώρο -->
+    <app-gift-notice />
     <router-outlet />
     <!-- Χορηγοί και επικοινωνία: μόνο στο δημόσιο site (όχι στο admin) -->
     <app-site-footer />
@@ -61,18 +64,33 @@ import { SiteFooter } from './site-footer';
   `,
   styles: `
     /* Τον χώρο για το κάτω μενού του κινητού τον κρατάει πλέον το footer, όχι κάθε σελίδα. */
-    :host { display: block; position: relative; --bottom-space: 32px; }
-    .nav-user { margin-left: 12px; }
+    /*
+     * Πλάτος του δημόσιου site: λίγο φαρδύτερο από το προεπιλεγμένο (1100px), ώστε μπάρα και σελίδες να μην είναι συμπιεσμένες.
+     * Το --gutter ξαναδηλώνεται εδώ, αλλιώς θα κρατούσε το πλάτος του :root. Μπάρα, σελίδες και footer στοιχίζονται στις ίδιες άκρες.
+     */
+    :host {
+      display: block;
+      position: relative;
+      --bottom-space: 32px;
+      --content-w: 1240px;
+      --gutter: max(16px, calc((100% - var(--content-w)) / 2));
+    }
+    .nav-user { justify-self: end; }
     .float-user { display: none; }
     /* Πάνω στο σκούρο μπλε της μπάρας / του header το κουμπί χρειάζεται ένα περίγραμμα για να ξεχωρίζει. */
     .login-btn { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); white-space: nowrap; }
 
     /* ---------- Υπολογιστής: μπάρα επάνω ---------- */
+    /*
+     * Σήμα αριστερά και προφίλ / «Σύνδεση» δεξιά, στις άκρες του περιεχομένου· οι 6 σύνδεσμοι στο κέντρο.
+     * Οι δύο εξωτερικές στήλες (1fr) είναι ίσες, άρα οι σύνδεσμοι κεντράρονται ακριβώς, όποιο κι αν είναι το πλάτος του σήματος.
+     */
     .main-nav {
       position: sticky;
       top: 0;
       z-index: 10;
-      display: flex;
+      display: grid;
+      grid-template-columns: 1fr repeat(6, auto) 1fr;
       align-items: center;
       gap: 4px;
       height: 64px;
@@ -83,7 +101,7 @@ import { SiteFooter } from './site-footer';
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-right: auto;
+      justify-self: start;
       color: #fff;
       font-size: 18px;
       font-weight: 800;
@@ -120,7 +138,6 @@ import { SiteFooter } from './site-footer';
       .main-nav { gap: 2px; }
       .brand-name { display: none; }
       a:not(.brand) { gap: 6px; padding: 0 10px; }
-      .nav-user { margin-left: 8px; }
     }
     @media (max-width: 899px) {
       a:not(.brand) svg { display: none; }
@@ -129,6 +146,7 @@ import { SiteFooter } from './site-footer';
     /* ---------- Κινητό (και οριζόντια): μενού κάτω ---------- */
     @media (max-width: 767px), (hover: none) and (pointer: coarse) and (max-height: 500px) {
       .main-nav {
+        display: flex;
         position: fixed;
         top: auto;
         bottom: 0;

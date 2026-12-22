@@ -54,7 +54,9 @@ export const URLS = {
   mySubscription: `${API_BASE}/me/subscription`,
   adminSubscriptions: `${API_BASE}/admin/subscriptions`,
   myRewards: `${API_BASE}/me/rewards`,
+  myRewardsSummary: `${API_BASE}/me/rewards/summary`,
   adminRewards: `${API_BASE}/admin/rewards`,
+  adminRewardsPendingCount: `${API_BASE}/admin/rewards/pending-count`,
 };
 
 /** Η συνδρομή μου: η πληρωμή γίνεται στη σελίδα της Viva Wallet, όχι μέσα στο app. */
