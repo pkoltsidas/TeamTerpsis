@@ -27,6 +27,11 @@ import { About as AboutData } from '../core/models';
     </header>
 
     <main class="page-body">
+      <!-- Η Ακαδημία (στο κινητό δεν είναι στο κάτω μενού: ανοίγει από εδώ) -->
+      <a class="card card-link academy-link" routerLink="/academy">
+        <span><strong>Ακαδημία Τερψιθέας</strong><span class="muted"> · Τμήματα, πρόγραμμα, αποτελέσματα</span></span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
       @if (page.error()) {
         <p class="error-box" role="alert">Δεν φορτώθηκε η σελίδα. <button class="link" type="button" (click)="page.reload()">Δοκίμασε ξανά</button></p>
       } @else if (!page.hasValue()) {
@@ -109,6 +114,8 @@ import { About as AboutData } from '../core/models';
     .cols { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; align-items: start; }
     .cols.single { grid-template-columns: 1fr; }
     .edit-link { align-self: flex-start; margin-top: 6px; color: var(--accent); font-weight: 700; font-size: 14px; }
+    .academy-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; }
+    .academy-link .arrow { color: var(--brand); font-weight: 800; font-size: 18px; }
     .link { background: none; border: 0; padding: 0; text-decoration: underline; font-weight: 700; color: inherit; cursor: pointer; }
     .block { display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; }
     h2 { font-size: 20px; font-weight: 800; color: var(--brand); }

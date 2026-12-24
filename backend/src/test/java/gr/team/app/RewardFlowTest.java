@@ -34,6 +34,9 @@ class RewardFlowTest {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    gr.team.app.repository.AppUserRepository users;
+
     private String admin;
 
     @Test
@@ -151,8 +154,20 @@ class RewardFlowTest {
         mvc.perform(get("/api/admin/rewards").header("Authorization", admin))
                 .andExpect(jsonPath("$.pending.length()").value(1))
                 .andExpect(jsonPath("$.pending[0].userName").value("Φίλος Ένα"));
+        // Χωρίς κωδικό μέλους ή με λάθος κωδικό: δεν παραδίδεται
         mvc.perform(post("/api/admin/rewards/redemptions/" + req + "/complete").header("Authorization", admin)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"note\":\"Παραλαβή στην προπόνηση\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/admin/rewards/redemptions/" + req + "/complete").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberCode\":\"1234567890\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("δεν ταιριάζει")));
+        String fan1Code = JsonPath.read(mvc.perform(get("/api/me/member-code").header("Authorization", fan1))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.memberCode");
+        org.junit.jupiter.api.Assertions.assertTrue(fan1Code.matches("[1-9]\\d{9}"), fan1Code);
+        mvc.perform(post("/api/admin/rewards/redemptions/" + req + "/complete").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"note\":\"Παραλαβή στην προπόνηση\",\"memberCode\":\"" + fan1Code + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pending.length()").value(0))
                 .andExpect(jsonPath("$.recent[0].status").value("COMPLETED"));
@@ -163,7 +178,8 @@ class RewardFlowTest {
                 .andExpect(jsonPath("$.history[0].reason").value("REDEMPTION"))
                 .andExpect(jsonPath("$.history[0].points").value(-100))
                 .andExpect(jsonPath("$.redemptions[0].adminNote").value("Παραλαβή στην προπόνηση"));
-        mvc.perform(post("/api/admin/rewards/redemptions/" + req + "/complete").header("Authorization", admin))
+        mvc.perform(post("/api/admin/rewards/redemptions/" + req + "/complete").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"memberCode\":\"" + fan1Code + "\"}"))
                 .andExpect(status().isBadRequest());
 
         // Απόρριψη: τίποτα δεν αφαιρείται
@@ -303,7 +319,8 @@ class RewardFlowTest {
 
     private void manualPayment(String userId, int months) throws Exception {
         mvc.perform(post("/api/admin/subscriptions/" + userId + "/manual").header("Authorization", admin)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"months\":" + months + "}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"months\":%d,\"memberCode\":\"%s\"}"
+                                .formatted(months, users.findById(userId).orElseThrow().getMemberCode())))
                 .andExpect(status().isOk());
     }
 

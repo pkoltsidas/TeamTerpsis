@@ -1,8 +1,8 @@
 package gr.team.app.dto;
 
 import gr.team.app.model.Payment;
-import gr.team.app.model.PaymentMethod;
-import gr.team.app.model.PaymentStatus;
+import gr.team.app.enums.PaymentMethod;
+import gr.team.app.enums.PaymentStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -51,5 +51,7 @@ public final class SubscriptionDtos {
     public record SettingsRequest(@Min(100) @Max(100_000) int monthlyAmountCents) { }
 
     /** Χειροκίνητη καταχώρηση (μετρητά, έμβασμα): 1 έως 12 μήνες. */
-    public record ManualPaymentRequest(@Min(1) @Max(12) int months, @Size(max = 200) String note) { }
+    public record ManualPaymentRequest(@Min(1) @Max(12) int months, @Size(max = 200) String note,
+                                       /** Ο κωδικός μέλους που δίνει ο χρήστης: επιβεβαιώνει ότι πληρώνει για τον σωστό λογαριασμό. */
+                                       @Size(max = 20) String memberCode) { }
 }

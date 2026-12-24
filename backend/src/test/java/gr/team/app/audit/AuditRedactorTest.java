@@ -1,5 +1,7 @@
 package gr.team.app.audit;
 
+import gr.team.app.enums.AuditDirection;
+import gr.team.app.enums.AuditKind;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;

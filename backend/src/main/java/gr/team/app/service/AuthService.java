@@ -25,12 +25,14 @@ public class AuthService {
     private final PasswordEncoder encoder;
     private final JwtService jwt;
     private final LoginAttemptService attempts;
+    private final MemberCodeService memberCodes;
     /** Για σύγκριση όταν το email δεν υπάρχει (ίδιος χρόνος απόκρισης, βλ. login). */
     private final String dummyHash;
 
     public AuthService(AppUserRepository users, PasswordEncoder encoder, JwtService jwt,
-                       LoginAttemptService attempts) {
+                       LoginAttemptService attempts, MemberCodeService memberCodes) {
         this.users = users;
+        this.memberCodes = memberCodes;
         this.encoder = encoder;
         this.jwt = jwt;
         this.attempts = attempts;
@@ -44,7 +46,9 @@ public class AuthService {
         if (users.existsByEmailIgnoreCase(email)) {
             throw new ConflictException("Υπάρχει ήδη λογαριασμός με αυτό το email");
         }
-        AppUser user = users.save(new AppUser(req.fullName().trim(), email, encoder.encode(req.password())));
+        AppUser user = new AppUser(req.fullName().trim(), email, encoder.encode(req.password()));
+        user.setMemberCode(memberCodes.unusedCode());
+        users.save(user);
         return new AuthResponse(jwt.createToken(user), UserResponse.from(user));
     }
 

@@ -2,8 +2,8 @@ package gr.team.app.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import gr.team.app.audit.AuditDirection;
-import gr.team.app.audit.AuditKind;
+import gr.team.app.enums.AuditDirection;
+import gr.team.app.enums.AuditKind;
 import gr.team.app.audit.PaymentAudit;
 import gr.team.app.audit.PaymentAuditEntry;
 import gr.team.app.exception.NotFoundException;

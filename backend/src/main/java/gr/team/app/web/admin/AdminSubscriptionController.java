@@ -33,7 +33,7 @@ public class AdminSubscriptionController {
 
     @PostMapping("/{userId}/manual")
     public AdminOverview manual(@PathVariable String userId, @Valid @RequestBody ManualPaymentRequest req) {
-        return subscriptions.addManual(userId, req.months(), req.note());
+        return subscriptions.addManual(userId, req.months(), req.note(), req.memberCode());
     }
 
     /** Το ιστορικό (audit) μιας πληρωμής: κλήσεις στη Viva, webhooks, αποφάσεις, με χρονική σειρά. */

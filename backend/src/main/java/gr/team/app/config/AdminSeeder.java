@@ -1,7 +1,7 @@
 package gr.team.app.config;
 
 import gr.team.app.model.AppUser;
-import gr.team.app.model.Role;
+import gr.team.app.enums.Role;
 import gr.team.app.repository.AppUserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

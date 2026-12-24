@@ -30,10 +30,13 @@ public class AccountService {
     private final PasswordEncoder encoder;
     private final JwtService jwt;
     private final RewardService rewards;
+    private final MemberCodeService memberCodes;
 
     public AccountService(AppUserRepository users, UserAvatarRepository avatars,
-                          PasswordEncoder encoder, JwtService jwt, RewardService rewards) {
+                          PasswordEncoder encoder, JwtService jwt, RewardService rewards,
+                          MemberCodeService memberCodes) {
         this.users = users;
+        this.memberCodes = memberCodes;
         this.avatars = avatars;
         this.encoder = encoder;
         this.jwt = jwt;
@@ -121,6 +124,13 @@ public class AccountService {
     }
 
     // ---------- Βοηθητικά ----------
+
+    @Transactional
+    public String memberCode(String email) {
+        AppUser u = user(email);
+        if (u.getMemberCode() == null) u.setMemberCode(memberCodes.unusedCode()); // πριν τρέξει η ανάθεση στην εκκίνηση
+        return u.getMemberCode();
+    }
 
     private AppUser user(String email) {
         return users.findByEmailIgnoreCase(email).orElseThrow(() -> new NotFoundException("Ο χρήστης δεν βρέθηκε"));

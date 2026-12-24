@@ -1,5 +1,6 @@
 import { httpResource } from '@angular/common/http';
-import { Component, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { URLS } from '../core/api.service';
 import { posted } from '../core/format';
 import { Announcement } from '../core/models';
@@ -9,6 +10,11 @@ import { Announcement } from '../core/models';
   template: `
     <header class="page-header"><h1>Ανακοινώσεις</h1></header>
     <main class="page-body">
+      <!-- Ομάδα ή ακαδημία· η επιλογή μένει στο URL (?section=academy) -->
+      <div class="chips" role="group" aria-label="Ενότητα">
+        <button type="button" class="chip" [class.on]="!isAcademy()" [attr.aria-pressed]="!isAcademy()" (click)="go(null)">Ομάδα</button>
+        <button type="button" class="chip" [class.on]="isAcademy()" [attr.aria-pressed]="isAcademy()" (click)="go('academy')">Ακαδημία</button>
+      </div>
       @if (list.error()) {
         <p class="error-box" role="alert">Δεν φορτώθηκαν οι ανακοινώσεις.</p>
       } @else if (!list.hasValue()) {
@@ -38,6 +44,9 @@ import { Announcement } from '../core/models';
     </main>
   `,
   styles: `
+    .chips { display: flex; gap: 8px; }
+    .chip { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--input-line); background: var(--card); color: var(--ink-2); font-size: 14px; font-weight: 700; cursor: pointer; }
+    .chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
     .item { display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
     .pinned { border: 2px solid var(--accent); }
     .photo { width: calc(100% + 32px); margin: -14px -16px 8px; aspect-ratio: 16 / 7; object-fit: cover; display: block; }
@@ -49,9 +58,19 @@ import { Announcement } from '../core/models';
   `,
 })
 export class News {
-  protected readonly list = httpResource<Announcement[]>(() => URLS.announcements);
+  private readonly router = inject(Router);
+
+  /** Από το URL: ?section=academy για τα νέα της ακαδημίας· αλλιώς της ομάδας. */
+  readonly section = input<string>();
+  protected readonly isAcademy = computed(() => this.section() === 'academy');
+
+  protected readonly list = httpResource<Announcement[]>(() => (this.isAcademy() ? URLS.academyNews : URLS.announcements));
   protected readonly open = signal(new Set<string>());
   protected readonly posted = posted;
+
+  protected go(section: 'academy' | null): void {
+    this.router.navigate([], { queryParams: { section }, replaceUrl: true });
+  }
 
   protected toggle(id: string): void {
     this.open.update((s) => {

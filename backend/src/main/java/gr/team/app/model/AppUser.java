@@ -1,5 +1,6 @@
 package gr.team.app.model;
 
+import gr.team.app.enums.Role;
 import gr.team.app.model.id.RandomId;
 import gr.team.app.model.id.RandomIdGenerator;
 import jakarta.persistence.*;
@@ -43,12 +44,25 @@ public class AppUser {
      */
     private Long avatarVersion;
 
+    /**
+     * Κωδικός μέλους: 10ψήφιος, μοναδικός. Τον λέει ο χρήστης στον admin όταν πληρώνει με μετρητά
+     * ή παραλαμβάνει δώρο, για να είναι σίγουρο ότι η καταχώριση γίνεται στον σωστό λογαριασμό.
+     */
+    @Column(length = 10, unique = true)
+    private String memberCode;
+
     protected AppUser() { }
 
     public AppUser(String fullName, String email, String passwordHash) {
         this.fullName = fullName;
         this.email = email;
         this.passwordHash = passwordHash;
+    }
+
+    /** Ασφάλεια: αν δεν έχει δοθεί κωδικός από το MemberCodeService, δίνεται τυχαίος (η στήλη είναι unique). */
+    @PrePersist
+    void ensureMemberCode() {
+        if (memberCode == null) memberCode = gr.team.app.service.MemberCodeService.randomCode();
     }
 
     public boolean isAdmin() { return role == Role.ADMIN; }
@@ -67,4 +81,6 @@ public class AppUser {
     public Instant getCreatedAt() { return createdAt; }
     public Long getAvatarVersion() { return avatarVersion; }
     public void setAvatarVersion(Long avatarVersion) { this.avatarVersion = avatarVersion; }
+    public String getMemberCode() { return memberCode; }
+    public void setMemberCode(String memberCode) { this.memberCode = memberCode; }
 }

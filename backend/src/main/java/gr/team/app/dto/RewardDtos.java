@@ -1,5 +1,8 @@
 package gr.team.app.dto;
 
+import gr.team.app.enums.PointReason;
+import gr.team.app.enums.RedemptionStatus;
+import gr.team.app.enums.*;
 import gr.team.app.model.*;
 import jakarta.validation.constraints.*;
 
@@ -89,6 +92,9 @@ public final class RewardDtos {
     public record PendingCount(long count) { }
 
     public record ResolveRequest(@Size(max = 200) String note) { }
+
+    /** Παράδοση δώρου: ο κωδικός μέλους που δίνει ο χρήστης επιβεβαιώνει ότι είναι αυτός που το ζήτησε. */
+    public record CompleteRequest(@Size(max = 200) String note, @Size(max = 20) String memberCode) { }
 
     /** Διόρθωση από τον admin: θετικοί προσθέτουν, αρνητικοί αφαιρούν. */
     public record AdjustRequest(@Min(-1_000_000) @Max(1_000_000) int points,

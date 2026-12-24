@@ -2,7 +2,7 @@ package gr.team.app;
 
 import com.jayway.jsonpath.JsonPath;
 import gr.team.app.audit.AuditWriter;
-import gr.team.app.model.PaymentStatus;
+import gr.team.app.enums.PaymentStatus;
 import gr.team.app.payment.VivaClient;
 import gr.team.app.repository.PaymentRepository;
 import gr.team.app.payment.VivaClient.VivaTransaction;
@@ -159,8 +159,16 @@ class SubscriptionFlowTest {
                 .andReturn().getResponse().getContentAsString(), MEMBER + ".userId");
         String memberId = ids.get(0);
         String manualEnd = today.plusMonths(1).plusMonths(2).minusDays(1).toString();
+        // Κωδικός μέλους άλλου λογαριασμού / κενός: η πληρωμή δεν καταχωρείται
         mvc.perform(post("/api/admin/subscriptions/" + memberId + "/manual").header("Authorization", admin)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"months\":2,\"note\":\"Μετρητά\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"months\":2,\"memberCode\":\"1000000000\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/admin/subscriptions/" + memberId + "/manual").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"months\":2}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/admin/subscriptions/" + memberId + "/manual").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"months\":2,\"note\":\"Μετρητά\",\"memberCode\":\"" + memberCode(user) + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(MEMBER + ".paidUntil").value(manualEnd))
                 .andExpect(jsonPath("$.payments[?(@.userEmail == 'member@test.gr')]", hasSize(2)))
@@ -227,7 +235,7 @@ class SubscriptionFlowTest {
         String memberId = JsonPath.<List<String>>read(mvc.perform(get("/api/admin/subscriptions").header("Authorization", admin))
                 .andReturn().getResponse().getContentAsString(), REFUND_MEMBER + ".userId").get(0);
         mvc.perform(post("/api/admin/subscriptions/" + memberId + "/manual").header("Authorization", admin)
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"months\":1}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"months\":1,\"memberCode\":\"" + memberCode(user) + "\"}"))
                 .andExpect(jsonPath(REFUND_MEMBER + ".paidUntil").value(twoMonths));
         mvc.perform(get("/api/me/rewards").header("Authorization", user)).andExpect(jsonPath("$.balance").value(40));
 
@@ -338,5 +346,10 @@ class SubscriptionFlowTest {
         mvc.perform(post("/api/me/subscription/checkout").header("Authorization", user))
                 .andExpect(status().isBadRequest());
         verify(viva, never()).createOrder(anyInt(), anyString(), anyString(), anyString(), anyString());
+    }
+
+    private String memberCode(String userToken) throws Exception {
+        return JsonPath.read(mvc.perform(get("/api/me/member-code").header("Authorization", userToken))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.memberCode");
     }
 }

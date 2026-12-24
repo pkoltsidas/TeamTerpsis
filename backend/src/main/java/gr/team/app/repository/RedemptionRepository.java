@@ -1,7 +1,7 @@
 package gr.team.app.repository;
 
 import gr.team.app.model.Redemption;
-import gr.team.app.model.RedemptionStatus;
+import gr.team.app.enums.RedemptionStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -26,10 +26,10 @@ public interface RedemptionRepository extends JpaRepository<Redemption, String> 
     List<Redemption> findByStatusNotOrderByResolvedAtDesc(RedemptionStatus status, Pageable page);
 
     /** Οι δεσμευμένοι πόντοι: όσα έχει ζητήσει και δεν έχουν διεκπεραιωθεί. */
-    @Query("select coalesce(sum(r.costPoints), 0) from Redemption r where r.userId = :userId and r.status = gr.team.app.model.RedemptionStatus.PENDING")
+    @Query("select coalesce(sum(r.costPoints), 0) from Redemption r where r.userId = :userId and r.status = gr.team.app.enums.RedemptionStatus.PENDING")
     int pendingPoints(String userId);
 
-    @Query("select r.userId, sum(r.costPoints) from Redemption r where r.status = gr.team.app.model.RedemptionStatus.PENDING group by r.userId")
+    @Query("select r.userId, sum(r.costPoints) from Redemption r where r.status = gr.team.app.enums.RedemptionStatus.PENDING group by r.userId")
     List<Object[]> pendingPerUser();
 
     long countByStatus(RedemptionStatus status);

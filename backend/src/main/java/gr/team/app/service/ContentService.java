@@ -12,6 +12,7 @@ import gr.team.app.exception.ConflictException;
 import gr.team.app.exception.NotFoundException;
 import gr.team.app.model.Announcement;
 import gr.team.app.model.AppUser;
+import gr.team.app.enums.NewsSection;
 import gr.team.app.model.Player;
 import gr.team.app.repository.AnnouncementRepository;
 import gr.team.app.repository.LineupEntryRepository;
@@ -49,14 +50,17 @@ public class ContentService {
 
     // ---------- Ανακοινώσεις ----------
 
-    @Cacheable(cacheNames = CacheConfig.ANNOUNCEMENTS, key = "'all'")
-    public List<AnnouncementResponse> allAnnouncements() {
-        return announcements.findAllByOrderByPinnedDescCreatedAtDesc().stream().map(AnnouncementResponse::from).toList();
+    /** Οι ανακοινώσεις μίας ενότητας: ομάδα (σελίδα «Νέα») ή ακαδημία. */
+    @Cacheable(cacheNames = CacheConfig.ANNOUNCEMENTS, key = "'all:' + #section")
+    public List<AnnouncementResponse> allAnnouncements(NewsSection section) {
+        return announcements.findBySectionOrderByPinnedDescCreatedAtDesc(section).stream().map(AnnouncementResponse::from).toList();
     }
 
+    /** Για την αρχική: μόνο της ομάδας, όχι της ακαδημίας. */
     @Cacheable(cacheNames = CacheConfig.ANNOUNCEMENTS, key = "'latest'")
     public List<AnnouncementResponse> latestAnnouncements() {
-        return announcements.findTop3ByOrderByPinnedDescCreatedAtDesc().stream().map(AnnouncementResponse::from).toList();
+        return announcements.findTop3BySectionOrderByPinnedDescCreatedAtDesc(NewsSection.TEAM).stream()
+                .map(AnnouncementResponse::from).toList();
     }
 
     @Cacheable(cacheNames = CacheConfig.ANNOUNCEMENTS, key = "'id:' + #id")
@@ -70,6 +74,7 @@ public class ContentService {
         Announcement a = new Announcement(req.title().trim(), req.body(), author);
         a.setImageUrl(req.imageUrl());
         a.setPinned(req.pinned());
+        a.setSection(sectionOf(req));
         return AnnouncementResponse.from(announcements.save(a));
     }
 
@@ -81,7 +86,13 @@ public class ContentService {
         a.setBody(req.body());
         a.setImageUrl(req.imageUrl());
         a.setPinned(req.pinned());
+        a.setSection(sectionOf(req));
         return AnnouncementResponse.from(a);
+    }
+
+    /** Χωρίς ενότητα (παλιοί clients) → της ομάδας. */
+    private static NewsSection sectionOf(AnnouncementRequest req) {
+        return req.section() == null ? NewsSection.TEAM : req.section();
     }
 
     @Transactional

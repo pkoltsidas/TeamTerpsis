@@ -1,5 +1,7 @@
 package gr.team.app.model;
 
+import gr.team.app.enums.PaymentMethod;
+import gr.team.app.enums.PaymentStatus;
 import gr.team.app.model.id.RandomId;
 import gr.team.app.model.id.RandomIdGenerator;
 import jakarta.persistence.*;

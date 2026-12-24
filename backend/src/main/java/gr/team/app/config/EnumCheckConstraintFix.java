@@ -29,7 +29,8 @@ public class EnumCheckConstraintFix implements ApplicationRunner {
     private static final List<String[]> COLUMNS = List.of(
             new String[]{"match_events", "event_type"},
             new String[]{"point_entries", "reason"},
-            new String[]{"payments", "status"});
+            new String[]{"payments", "status"},
+            new String[]{"announcements", "section"});
 
     private final DataSource dataSource;
     private final JdbcTemplate jdbc;

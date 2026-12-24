@@ -11,6 +11,7 @@ import gr.team.app.dto.MatchDetailDtos.LineupRequest;
 import gr.team.app.dto.MatchDetailDtos.LineupSlot;
 import gr.team.app.dto.MatchDetailDtos.MatchDetails;
 import gr.team.app.exception.NotFoundException;
+import gr.team.app.enums.*;
 import gr.team.app.model.*;
 import gr.team.app.repository.MatchRepository;
 import gr.team.app.repository.PlayerRepository;
@@ -52,44 +53,43 @@ public class MatchDetailService {
     @EvictLeagueCaches
     public MatchDetails addEvent(String matchId, EventRequest req) {
         Match m = ourMatch(matchId);
-        Team team = teams.findById(req.teamId())
-                .orElseThrow(() -> new NotFoundException("Η ομάδα " + req.teamId() + " δεν βρέθηκε"));
-        if (!m.involves(team)) {
-            throw new IllegalArgumentException("Η ομάδα δεν παίζει σε αυτόν τον αγώνα");
-        }
+        Team team = eventTeam(m, req);
+        validate(m, req, team, null);
 
         MatchEvent e = new MatchEvent(m, req.type(), req.minute(), team);
         e.setPlayer(rosterPlayer(m, req.playerId()), clean(req.playerName()));
         e.setOtherPlayer(rosterPlayer(m, req.otherPlayerId()), clean(req.otherPlayerName()));
-
-        boolean hasPlayer = req.playerId() != null || clean(req.playerName()) != null;
-        boolean hasOther = req.otherPlayerId() != null || clean(req.otherPlayerName()) != null;
-        switch (req.type()) {
-            case SUBSTITUTION -> {
-                if (!hasPlayer || !hasOther) throw new IllegalArgumentException("Στην αλλαγή χρειάζεται ποιος μπαίνει και ποιος βγαίνει");
-                if (req.playerId() != null && req.playerId().equals(req.otherPlayerId()))
-                    throw new IllegalArgumentException("Ο ίδιος παίκτης δεν μπορεί να μπαίνει και να βγαίνει");
-            }
-            case YELLOW_CARD, RED_CARD -> {
-                if (!hasPlayer) throw new IllegalArgumentException("Διάλεξε τον παίκτη που πήρε την κάρτα");
-                if (hasOther) throw new IllegalArgumentException("Η κάρτα έχει μόνο έναν παίκτη");
-            }
-            case PENALTY_SAVED -> {
-                if (!hasPlayer) throw new IllegalArgumentException("Διάλεξε τον τερματοφύλακα που απέκρουσε το πέναλτι");
-                if (hasOther) throw new IllegalArgumentException("Η απόκρουση πέναλτι έχει μόνο έναν παίκτη");
-            }
-            case OWN_GOAL -> {
-                if (hasOther) throw new IllegalArgumentException("Το αυτογκόλ δεν έχει ασίστ");
-            }
-            default -> { } // γκολ: ο σκόρερ μπορεί να είναι άγνωστος, η ασίστ προαιρετική
-        }
-        if (req.type().isGoal()) checkGoalFitsScore(m, team);
 
         m.getEvents().add(e);
         m.getEvents().sort(Comparator.comparingInt(MatchEvent::getMinute));
         matches.flush(); // για να πάρει id το νέο γεγονός πριν το επιστρέψουμε
         rewards.onEventAdded(m, e); // πόντοι σε όσους έχουν αγαπημένο τον σκόρερ / τον παίκτη της ασίστ / τον τερματοφύλακα
         if (e.getType() == MatchEventType.SUBSTITUTION) rewards.syncCleanSheet(m); // μπήκε τερματοφύλακας;
+        return toDetails(m);
+    }
+
+    /**
+     * Διόρθωση γεγονότος (τύπος, λεπτό, ομάδα, παίκτες). Κρατάει το ίδιο id· οι πόντοι που είχε δώσει
+     * αφαιρούνται και ξαναδίνονται με βάση τα νέα στοιχεία.
+     */
+    @Transactional
+    @EvictLeagueCaches
+    public MatchDetails updateEvent(String matchId, String eventId, EventRequest req) {
+        Match m = ourMatch(matchId);
+        MatchEvent e = m.getEvents().stream().filter(ev -> Objects.equals(ev.getId(), eventId)).findFirst()
+                .orElseThrow(() -> new NotFoundException("Το γεγονός " + eventId + " δεν βρέθηκε σε αυτόν τον αγώνα"));
+        Team team = eventTeam(m, req);
+        validate(m, req, team, e);
+
+        e.update(req.type(), req.minute(), team);
+        e.setPlayer(rosterPlayer(m, req.playerId()), clean(req.playerName()));
+        e.setOtherPlayer(rosterPlayer(m, req.otherPlayerId()), clean(req.otherPlayerName()));
+        m.getEvents().sort(Comparator.comparingInt(MatchEvent::getMinute));
+        matches.flush();
+
+        rewards.revokeEvent(e.getId());
+        rewards.onEventAdded(m, e);
+        rewards.syncCleanSheet(m);
         return toDetails(m);
     }
 
@@ -133,13 +133,52 @@ public class MatchDetailService {
 
     // ---------- Βοηθητικά ----------
 
+    private Team eventTeam(Match m, EventRequest req) {
+        Team team = teams.findById(req.teamId())
+                .orElseThrow(() -> new NotFoundException("Η ομάδα " + req.teamId() + " δεν βρέθηκε"));
+        if (!m.involves(team)) {
+            throw new IllegalArgumentException("Η ομάδα δεν παίζει σε αυτόν τον αγώνα");
+        }
+        return team;
+    }
+
+    /** Έλεγχοι γεγονότος. editing: το γεγονός που διορθώνεται (δεν μετράει στα ήδη καταχωρισμένα γκολ), αλλιώς null. */
+    private static void validate(Match m, EventRequest req, Team team, MatchEvent editing) {
+        boolean hasPlayer = req.playerId() != null || clean(req.playerName()) != null;
+        boolean hasOther = req.otherPlayerId() != null || clean(req.otherPlayerName()) != null;
+        switch (req.type()) {
+            case SUBSTITUTION -> {
+                if (!hasPlayer || !hasOther) throw new IllegalArgumentException("Στην αλλαγή χρειάζεται ποιος μπαίνει και ποιος βγαίνει");
+                if (req.playerId() != null && req.playerId().equals(req.otherPlayerId()))
+                    throw new IllegalArgumentException("Ο ίδιος παίκτης δεν μπορεί να μπαίνει και να βγαίνει");
+            }
+            case YELLOW_CARD, RED_CARD -> {
+                if (!hasPlayer) throw new IllegalArgumentException("Διάλεξε τον παίκτη που πήρε την κάρτα");
+                if (hasOther) throw new IllegalArgumentException("Η κάρτα έχει μόνο έναν παίκτη");
+            }
+            case PENALTY_SAVED -> {
+                if (!hasPlayer) throw new IllegalArgumentException("Διάλεξε τον τερματοφύλακα που απέκρουσε το πέναλτι");
+                if (hasOther) throw new IllegalArgumentException("Η απόκρουση πέναλτι έχει μόνο έναν παίκτη");
+            }
+            case OWN_GOAL -> {
+                if (hasOther) throw new IllegalArgumentException("Το αυτογκόλ δεν έχει ασίστ");
+            }
+            default -> { } // γκολ: ο σκόρερ μπορεί να είναι άγνωστος, η ασίστ προαιρετική
+        }
+        if (req.type().isGoal()) {
+            boolean alreadyCounted = editing != null && editing.getType().isGoal()
+                    && editing.getTeam().getId().equals(team.getId());
+            checkGoalFitsScore(m, team, alreadyCounted ? 1 : 0);
+        }
+    }
+
     /** Τα γκολ ελέγχονται με το τελικό σκορ: δεν μπαίνει γκολ που το ξεπερνά. */
-    private static void checkGoalFitsScore(Match m, Team team) {
+    private static void checkGoalFitsScore(Match m, Team team, int ownSlot) {
         if (m.getStatus() != MatchStatus.FINISHED) {
             throw new IllegalArgumentException("Πέρασε πρώτα το τελικό σκορ του αγώνα: τα γκολ ελέγχονται με βάση αυτό");
         }
         int score = m.scoreOf(team);
-        int recorded = m.goalsRecordedFor(team);
+        int recorded = m.goalsRecordedFor(team) - ownSlot;
         if (recorded >= score) {
             String already = score == 0
                     ? "η ομάδα " + team.getName() + " δεν σκόραρε"

@@ -42,7 +42,7 @@ import { Crest } from '../shared/crest';
             @if (t.ourTeam) { <span class="muted small">Η δική μας ομάδα</span> }
           </div>
           <div class="row-actions">
-            <button class="btn btn-small btn-ghost" type="button" (click)="edit(t)">Αλλαγή</button>
+            <button class="btn btn-small btn-ghost" type="button" (click)="edit(t)">Επεξεργασία</button>
             <button class="btn btn-small btn-danger" type="button" (click)="remove(t)">Διαγραφή</button>
           </div>
         </div>

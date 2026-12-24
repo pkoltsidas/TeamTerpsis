@@ -19,6 +19,7 @@ export const routes: Routes = [
       { path: 'account', canActivate: [authGuard], title: 'Ρυθμίσεις λογαριασμού', loadComponent: () => import('./pages/account').then((m) => m.Account) },
       // Επιστροφή από τη Viva Wallet: /payment/success?t=… ή /payment/failure
       { path: 'payment/:result', canActivate: [authGuard], title: 'Πληρωμή συνδρομής', loadComponent: () => import('./pages/payment-result').then((m) => m.PaymentResult) },
+      { path: 'academy', title: 'Ακαδημία', loadComponent: () => import('./pages/academy').then((m) => m.Academy) },
       { path: 'about', title: 'Σύλλογος', loadComponent: () => import('./pages/about').then((m) => m.About) },
       { path: 'roster', title: 'Ρόστερ', loadComponent: () => import('./pages/roster').then((m) => m.Roster) },
       { path: 'roster/:id', title: 'Παίκτης', loadComponent: () => import('./pages/player').then((m) => m.PlayerPage) },
@@ -36,6 +37,7 @@ export const routes: Routes = [
       // Οι λεπτομέρειες αγώνα είναι πλέον μέσα στα «Αποτελέσματα» (κρατάει το ?match=).
       { path: 'details', redirectTo: 'results' },
       { path: 'rewards', title: 'Admin · Επιβραβεύσεις', loadComponent: () => import('./admin/admin-rewards').then((m) => m.AdminRewards) },
+      { path: 'academy', title: 'Admin · Ακαδημία', loadComponent: () => import('./admin/admin-academy').then((m) => m.AdminAcademy) },
       { path: 'about', title: 'Admin · Σύλλογος', loadComponent: () => import('./admin/admin-about').then((m) => m.AdminAbout) },
       { path: 'announcements', title: 'Admin · Ανακοινώσεις', loadComponent: () => import('./admin/admin-announcements').then((m) => m.AdminAnnouncements) },
       { path: 'matches', title: 'Admin · Προσθήκη αγώνα', loadComponent: () => import('./admin/admin-matches').then((m) => m.AdminMatches) },

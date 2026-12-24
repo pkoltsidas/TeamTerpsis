@@ -1,7 +1,7 @@
 package gr.team.app.repository;
 
 import gr.team.app.model.Match;
-import gr.team.app.model.MatchStatus;
+import gr.team.app.enums.MatchStatus;
 import gr.team.app.model.Team;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;

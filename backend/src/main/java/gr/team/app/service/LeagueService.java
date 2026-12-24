@@ -14,7 +14,7 @@ import gr.team.app.dto.StandingRow;
 import gr.team.app.exception.ConflictException;
 import gr.team.app.exception.NotFoundException;
 import gr.team.app.model.Match;
-import gr.team.app.model.MatchStatus;
+import gr.team.app.enums.MatchStatus;
 import gr.team.app.model.Team;
 import gr.team.app.repository.MatchRepository;
 import gr.team.app.repository.TeamRepository;

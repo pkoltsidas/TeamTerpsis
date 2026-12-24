@@ -51,6 +51,7 @@ export class AdminShell {
     { path: 'users', label: 'Χρήστες' },
     { path: 'subscriptions', label: 'Συνδρομές' },
     { path: 'rewards', label: 'Επιβραβεύσεις' },
+    { path: 'academy', label: 'Ακαδημία' },
     { path: 'about', label: 'Σύλλογος' },
   ];
 }

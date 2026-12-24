@@ -1,4 +1,4 @@
-package gr.team.app.model;
+package gr.team.app.enums;
 
 /** Γιατί άλλαξαν οι πόντοι ενός χρήστη. */
 public enum PointReason {

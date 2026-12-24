@@ -1,5 +1,6 @@
 package gr.team.app.model;
 
+import gr.team.app.enums.PointReason;
 import gr.team.app.model.id.RandomId;
 import gr.team.app.model.id.RandomIdGenerator;
 import jakarta.persistence.*;

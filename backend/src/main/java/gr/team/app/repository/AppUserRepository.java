@@ -1,7 +1,7 @@
 package gr.team.app.repository;
 
 import gr.team.app.model.AppUser;
-import gr.team.app.model.Role;
+import gr.team.app.enums.Role;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -17,6 +17,10 @@ public interface AppUserRepository extends JpaRepository<AppUser, String> {
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByRole(Role role);
+
+    boolean existsByMemberCode(String memberCode);
+
+    List<AppUser> findByMemberCodeIsNull();
 
     List<AppUser> findAllByOrderByCreatedAtDesc();
 

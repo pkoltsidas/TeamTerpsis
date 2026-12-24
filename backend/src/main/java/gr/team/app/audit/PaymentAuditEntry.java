@@ -1,5 +1,7 @@
 package gr.team.app.audit;
 
+import gr.team.app.enums.AuditDirection;
+import gr.team.app.enums.AuditKind;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 

@@ -25,6 +25,12 @@ public class AdminMatchDetailController {
         return details.addEvent(matchId, req);
     }
 
+    @PutMapping("/events/{eventId}")
+    public MatchDetails updateEvent(@PathVariable String matchId, @PathVariable String eventId,
+                                    @Valid @RequestBody EventRequest req) {
+        return details.updateEvent(matchId, eventId, req);
+    }
+
     @DeleteMapping("/events/{eventId}")
     public MatchDetails deleteEvent(@PathVariable String matchId, @PathVariable String eventId) {
         return details.deleteEvent(matchId, eventId);

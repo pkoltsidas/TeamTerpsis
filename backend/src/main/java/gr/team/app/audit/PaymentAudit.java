@@ -1,5 +1,7 @@
 package gr.team.app.audit;
 
+import gr.team.app.enums.AuditDirection;
+import gr.team.app.enums.AuditKind;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;

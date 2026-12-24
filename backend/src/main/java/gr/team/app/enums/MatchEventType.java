@@ -1,4 +1,4 @@
-package gr.team.app.model;
+package gr.team.app.enums;
 
 /** Τι συνέβη σε ένα λεπτό του αγώνα. */
 public enum MatchEventType {

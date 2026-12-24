@@ -37,6 +37,12 @@ public class AccountController {
         return account.updateProfile(auth.getName(), req);
     }
 
+    /** Ο κωδικός μέλους μου (φαίνεται κρυμμένος στο προφίλ μέχρι να πατήσω «Εμφάνιση»). */
+    @GetMapping("/me/member-code")
+    public java.util.Map<String, String> memberCode(Authentication auth) {
+        return java.util.Map.of("memberCode", account.memberCode(auth.getName()));
+    }
+
     @PutMapping("/me/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(Authentication auth, @Valid @RequestBody ChangePasswordRequest req) {

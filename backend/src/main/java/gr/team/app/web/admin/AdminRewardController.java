@@ -49,8 +49,8 @@ public class AdminRewardController {
 
     /** Το δώρο παραδόθηκε: αφαιρούνται οι πόντοι. */
     @PostMapping("/redemptions/{id}/complete")
-    public AdminRewards complete(@PathVariable String id, @Valid @RequestBody(required = false) ResolveRequest req) {
-        return rewards.complete(id, req == null ? null : req.note());
+    public AdminRewards complete(@PathVariable String id, @Valid @RequestBody CompleteRequest req) {
+        return rewards.complete(id, req.note(), req.memberCode());
     }
 
     @PostMapping("/redemptions/{id}/reject")

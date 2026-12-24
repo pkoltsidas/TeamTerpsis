@@ -1,5 +1,6 @@
 package gr.team.app.model;
 
+import gr.team.app.enums.MatchEventType;
 import gr.team.app.model.id.RandomId;
 import gr.team.app.model.id.RandomIdGenerator;
 import jakarta.persistence.*;
@@ -51,6 +52,13 @@ public class MatchEvent {
 
     public MatchEvent(Match match, MatchEventType type, int minute, Team team) {
         this.match = match;
+        this.type = type;
+        this.minute = minute;
+        this.team = team;
+    }
+
+    /** Διόρθωση από τον admin· οι παίκτες αλλάζουν με setPlayer / setOtherPlayer. */
+    public void update(MatchEventType type, int minute, Team team) {
         this.type = type;
         this.minute = minute;
         this.team = team;

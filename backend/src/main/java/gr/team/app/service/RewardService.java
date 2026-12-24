@@ -3,6 +3,7 @@ package gr.team.app.service;
 import gr.team.app.dto.RewardDtos.*;
 import gr.team.app.exception.ConflictException;
 import gr.team.app.exception.NotFoundException;
+import gr.team.app.enums.*;
 import gr.team.app.model.*;
 import gr.team.app.repository.*;
 import org.slf4j.Logger;
@@ -328,9 +329,9 @@ public class RewardService {
 
     /** Ο admin παρέδωσε το δώρο: οι πόντοι αφαιρούνται από το πορτοφόλι του χρήστη. */
     @Transactional
-    public AdminRewards complete(String redemptionId, String note) {
+    public AdminRewards complete(String redemptionId, String note, String memberCode) {
         Redemption r = lockedRedemption(redemptionId);
-        lockedUser(r.getUserId());
+        MemberCodeService.verify(lockedUser(r.getUserId()), memberCode);
         int balance = entries.balance(r.getUserId());
         if (balance < r.getCostPoints()) {
             throw new IllegalArgumentException(r.getUserName() + " έχει πλέον " + balance + " πόντους, λιγότερους από τους "

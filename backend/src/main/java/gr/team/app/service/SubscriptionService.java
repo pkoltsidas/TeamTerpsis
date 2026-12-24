@@ -1,7 +1,7 @@
 package gr.team.app.service;
 
-import gr.team.app.audit.AuditDirection;
-import gr.team.app.audit.AuditKind;
+import gr.team.app.enums.AuditDirection;
+import gr.team.app.enums.AuditKind;
 import gr.team.app.audit.PaymentAudit;
 import gr.team.app.audit.PaymentAuditEntry;
 import gr.team.app.audit.PaymentMdc;
@@ -15,8 +15,8 @@ import gr.team.app.exception.NotFoundException;
 import gr.team.app.exception.ServiceUnavailableException;
 import gr.team.app.model.AppUser;
 import gr.team.app.model.Payment;
-import gr.team.app.model.PaymentMethod;
-import gr.team.app.model.PaymentStatus;
+import gr.team.app.enums.PaymentMethod;
+import gr.team.app.enums.PaymentStatus;
 import gr.team.app.model.SubscriptionSettings;
 import gr.team.app.payment.VivaClient;
 import gr.team.app.payment.VivaClient.VivaTransaction;
@@ -203,10 +203,11 @@ public class SubscriptionService {
         return overview();
     }
 
-    /** Μετρητά ή έμβασμα: ο admin καταχωρεί μήνες για ένα μέλος. */
+    /** Μετρητά ή έμβασμα: ο admin καταχωρεί μήνες για ένα μέλος, αφού ελέγξει τον κωδικό μέλους του. */
     @Transactional
-    public AdminOverview addManual(String userId, int months, String note) {
+    public AdminOverview addManual(String userId, int months, String note, String memberCode) {
         AppUser u = users.findById(userId).orElseThrow(() -> new NotFoundException("Ο χρήστης " + userId + " δεν βρέθηκε"));
+        MemberCodeService.verify(u, memberCode);
         Payment p = new Payment(u, monthlyAmountCents() * months, months, PaymentMethod.MANUAL);
         p.setNote(note == null || note.isBlank() ? null : note.trim());
         boolean onTime = extend(p, null);

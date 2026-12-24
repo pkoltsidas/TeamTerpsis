@@ -94,3 +94,8 @@ export function longDate(isoDate: string): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   return longDateFmt.format(new Date(y, m - 1, d));
 }
+
+/** Για αναζήτηση ονομάτων: πεζά και χωρίς τόνους («Κώστας» = «κωστας»). */
+export function normalizeName(s: string): string {
+  return s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('el').replace(/ς/g, 'σ').trim();
+}

@@ -54,7 +54,7 @@ import { STAFF_ROLES, StaffMember, StaffRole } from '../core/models';
             <span class="muted small">{{ s.roleLabel }}{{ s.active ? '' : ' · ανενεργός' }}</span>
           </div>
           <div class="row-actions">
-            <button class="btn btn-small btn-ghost" type="button" (click)="edit(s)">Αλλαγή</button>
+            <button class="btn btn-small btn-ghost" type="button" (click)="edit(s)">Επεξεργασία</button>
             <button class="btn btn-small btn-danger" type="button" (click)="remove(s)" [attr.aria-label]="'Διαγραφή: ' + s.fullName">Διαγραφή</button>
           </div>
         </div>

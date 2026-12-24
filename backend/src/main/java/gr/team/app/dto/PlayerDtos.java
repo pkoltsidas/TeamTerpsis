@@ -1,7 +1,7 @@
 package gr.team.app.dto;
 
 import gr.team.app.model.Player;
-import gr.team.app.model.Position;
+import gr.team.app.enums.Position;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

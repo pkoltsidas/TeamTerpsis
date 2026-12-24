@@ -1,4 +1,4 @@
-package gr.team.app.model;
+package gr.team.app.enums;
 
 /**
  * PENDING: ο χρήστης ζήτησε το δώρο, οι πόντοι είναι δεσμευμένοι αλλά δεν έχουν αφαιρεθεί.

@@ -1,5 +1,6 @@
 package gr.team.app.service;
 
+import gr.team.app.enums.MatchStatus;
 import org.springframework.cache.annotation.Cacheable;
 import gr.team.app.config.CacheConfig;
 import gr.team.app.dto.LeagueDtos.MatchResponse;
@@ -11,6 +12,7 @@ import gr.team.app.dto.PlayerStatsDtos.PlayerStats;
 import gr.team.app.dto.PlayerStatsDtos.StatsOverview;
 import gr.team.app.dto.PlayerStatsDtos.TeamGoalStats;
 import gr.team.app.exception.NotFoundException;
+import gr.team.app.enums.*;
 import gr.team.app.model.*;
 import gr.team.app.repository.MatchRepository;
 import gr.team.app.repository.PlayerRepository;

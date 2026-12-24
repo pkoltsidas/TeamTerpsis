@@ -1,7 +1,7 @@
 package gr.team.app.payment;
 
-import gr.team.app.audit.AuditDirection;
-import gr.team.app.audit.AuditKind;
+import gr.team.app.enums.AuditDirection;
+import gr.team.app.enums.AuditKind;
 import gr.team.app.audit.PaymentAudit;
 import gr.team.app.audit.PaymentAuditEntry;
 import org.springframework.http.HttpHeaders;

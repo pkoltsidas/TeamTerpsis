@@ -4,7 +4,7 @@ import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } 
 import { Observable } from 'rxjs';
 import { AdminApi, URLS } from '../core/api.service';
 import { RewardsStatus } from '../core/rewards-status.service';
-import { errorMessage, shortDate } from '../core/format';
+import { errorMessage, normalizeName, shortDate } from '../core/format';
 import { MemberPoints, Redemption, RedemptionStatus, RewardItem, RewardsOverview } from '../core/models';
 
 const STATUS: Record<RedemptionStatus, { label: string; cls: string }> = {
@@ -36,14 +36,18 @@ const STATUS: Record<RedemptionStatus, { label: string; cls: string }> = {
             <span class="muted small">Ζητήθηκε {{ shortDate(q.requestedAt) }} · υπόλοιπο μέλους: {{ balanceOf(q.userId) }} πόντοι</span>
           </div>
           <div class="resolve">
+            <input class="input code" [(ngModel)]="codes[q.id]" inputmode="numeric" autocomplete="off" maxlength="12"
+                   placeholder="Κωδικός μέλους (10 ψηφία)" [attr.aria-label]="'Κωδικός μέλους του/της ' + q.userName" />
             <input class="input" [(ngModel)]="notes[q.id]" maxlength="200" placeholder="Σημείωση για το μέλος (προαιρετικά)"
                    [attr.aria-label]="'Σημείωση για ' + q.userName" />
             <div class="row-actions">
               <button class="btn btn-small btn-ghost" type="button" (click)="reject(q)" [disabled]="busy()">Απόρριψη</button>
-              <button class="btn btn-small btn-primary" type="button" (click)="complete(q)" [disabled]="busy()">
+              <button class="btn btn-small btn-primary" type="button" (click)="complete(q)" [disabled]="busy() || !validCode(codes[q.id])"
+                      title="Γράψε πρώτα τον κωδικό μέλους που θα σου δώσει">
                 Παραδόθηκε · −{{ q.costPoints }}
               </button>
             </div>
+            <span class="muted small code-hint">Για την παράδοση ζήτα από το μέλος τον κωδικό μέλους του (Ρυθμίσεις λογαριασμού → Προφίλ).</span>
           </div>
         </div>
       } @empty {
@@ -186,6 +190,8 @@ const STATUS: Record<RedemptionStatus, { label: string; cls: string }> = {
     .list-row { flex-wrap: wrap; }
     .resolve { flex-basis: 100%; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .resolve .input { flex: 1; min-width: 200px; }
+    .resolve .input.code { flex: 0 1 230px; font-family: ui-monospace, monospace; letter-spacing: 0.06em; }
+    .code-hint { flex-basis: 100%; }
     .inline { flex-basis: 100%; display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
     .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
@@ -206,6 +212,8 @@ export class AdminRewards {
   protected readonly search = signal('');
   /** Η σημείωση που γράφει ο admin σε κάθε αίτημα. */
   protected notes: Record<string, string> = {};
+  /** Ο κωδικός μέλους που δίνει όποιος παραλαμβάνει το δώρο: πρέπει να ταιριάζει με τον λογαριασμό του αιτήματος. */
+  protected codes: Record<string, string> = {};
 
   protected readonly status = STATUS;
   protected readonly shortDate = shortDate;
@@ -232,8 +240,8 @@ export class AdminRewards {
 
   protected readonly members = computed(() => {
     const all = this.data.hasValue() ? this.data.value().members : [];
-    const q = this.search().trim().toLocaleLowerCase('el');
-    return q ? all.filter((m) => m.fullName.toLocaleLowerCase('el').includes(q) || m.email.toLowerCase().includes(q)) : all;
+    const q = normalizeName(this.search());
+    return q ? all.filter((m) => normalizeName(m.fullName).includes(q) || m.email.toLowerCase().includes(q)) : all;
   });
 
   constructor() {
@@ -251,8 +259,12 @@ export class AdminRewards {
 
   protected complete(q: Redemption): void {
     if (!confirm(`Παραδόθηκε το «${q.rewardName}» στον/στην ${q.userName};\nΘα αφαιρεθούν ${q.costPoints} πόντοι από το πορτοφόλι του/της.`)) return;
-    this.run(this.api.completeRedemption(q.id, (this.notes[q.id] ?? '').trim()),
+    this.run(this.api.completeRedemption(q.id, (this.notes[q.id] ?? '').trim(), (this.codes[q.id] ?? '').replace(/[\s-]/g, '')),
       `Παραδόθηκε: «${q.rewardName}» σε ${q.userName} (−${q.costPoints} πόντοι).`);
+  }
+
+  protected validCode(code: string | undefined): boolean {
+    return /^\d{10}$/.test((code ?? '').replace(/[\s-]/g, ''));
   }
 
   protected reject(q: Redemption): void {

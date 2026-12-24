@@ -40,7 +40,13 @@ import { About, Sponsor, TeamContact } from '../core/models';
           <div class="brand">
             <img [src]="teamLogo" alt="" width="52" height="52" />
             <div>
-              <p class="team">{{ teamName }}</p>
+              <p class="team">
+                <span class="sr-only">{{ teamName }}</span>
+                <span class="brand-name" aria-hidden="true">
+                  <span class="bn-main">ΑΟ ΤΕΡΨΙΘΕΑ</span>
+                  <span class="bn-place">ΓΛΥΦΑΔΑΣ</span>
+                </span>
+              </p>
               <p class="slogan">{{ teamSlogan }}</p>
             </div>
           </div>
@@ -147,7 +153,11 @@ import { About, Sponsor, TeamContact } from '../core/models';
     .cols { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 28px 32px; }
     .brand { display: flex; align-items: center; gap: 14px; }
     .brand img { width: 52px; height: 52px; object-fit: contain; background: #fff; border-radius: 12px; padding: 3px; flex-shrink: 0; }
-    .team { color: #fff; font-size: 16px; font-weight: 800; margin: 0; }
+    .team { color: #fff; margin: 0; }
+    /* Το όνομα σε δύο γραμμές, με γαλάζια γραμμή ανάμεσα (όπως στην πάνω μπάρα). */
+    .brand-name { display: inline-flex; flex-direction: column; width: max-content; line-height: 1.05; }
+    .bn-main { font-size: 17px; font-weight: 900; letter-spacing: 0.05em; padding-bottom: 3px; border-bottom: 2px solid var(--accent); }
+    .bn-place { font-size: 11px; font-weight: 600; letter-spacing: 0.3em; color: var(--on-brand-muted); padding-top: 3px; }
     .slogan { margin: 4px 0 0; }
     .col h2 { color: #fff; font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 12px; }
     .contact { display: flex; flex-direction: column; gap: 10px; }

@@ -1,7 +1,7 @@
 package gr.team.app.dto;
 
 import gr.team.app.model.Match;
-import gr.team.app.model.MatchStatus;
+import gr.team.app.enums.MatchStatus;
 import gr.team.app.model.Team;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

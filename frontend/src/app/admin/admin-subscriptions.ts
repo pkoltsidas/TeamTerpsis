@@ -1,9 +1,9 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminApi, URLS } from '../core/api.service';
-import { errorMessage, euros, longDate, shortDate } from '../core/format';
+import { errorMessage, euros, longDate, normalizeName, shortDate } from '../core/format';
 import { MemberSubscription, PaymentAuditEntry, SubscriptionOverview, SubscriptionPayment } from '../core/models';
 
 type Filter = 'all' | 'active' | 'expired' | 'never';
@@ -18,7 +18,7 @@ const FILTERS: { key: Filter; label: string }[] = [
 /** Συνδρομές: ποιος έχει πληρώσει, μηνιαίο ποσό, καταχώρηση πληρωμής με μετρητά, πρόσφατες πληρωμές και ακύρωσή τους. */
 @Component({
   selector: 'app-admin-subscriptions',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FormsModule],
   template: `
     @if (error()) { <p class="error-box" role="alert">{{ error() }}</p> }
     @if (done()) { <p class="success-box" role="status">{{ done() }}</p> }
@@ -49,6 +49,8 @@ const FILTERS: { key: Filter; label: string }[] = [
         </button>
       }
     </div>
+    <input class="input search" type="search" [ngModel]="search()" (ngModelChange)="search.set($event)"
+           placeholder="Αναζήτηση με όνομα ή email" aria-label="Αναζήτηση μέλους" />
     <div class="list">
       @for (m of visible(); track m.userId) {
         <div class="list-row">
@@ -71,6 +73,13 @@ const FILTERS: { key: Filter; label: string }[] = [
           @if (manualFor()?.userId === m.userId) {
             <form class="manual" [formGroup]="manual" (ngSubmit)="saveManual(m)">
               <div class="field">
+                <label for="mcode">Κωδικός μέλους</label>
+                <input id="mcode" class="input code" formControlName="memberCode" inputmode="numeric" autocomplete="off"
+                       maxlength="12" placeholder="10 ψηφία" />
+                <span class="muted small">Ζήτα από το μέλος τον κωδικό του (Ρυθμίσεις λογαριασμού → Προφίλ), για να μη γίνει
+                  καταχώριση σε λάθος λογαριασμό.</span>
+              </div>
+              <div class="field">
                 <label for="months">Μήνες</label>
                 <select id="months" class="input" formControlName="months">
                   @for (n of monthOptions; track n) { <option [ngValue]="n">{{ n }} · {{ euros(n * monthlyCents()) }}</option> }
@@ -88,7 +97,7 @@ const FILTERS: { key: Filter; label: string }[] = [
           }
         </div>
       } @empty {
-        <p class="empty">{{ data.hasValue() ? 'Κανένα μέλος σε αυτή την κατηγορία.' : 'Φόρτωση…' }}</p>
+        <p class="empty">{{ !data.hasValue() ? 'Φόρτωση…' : search().trim() ? 'Κανένα μέλος με αυτό το όνομα ή email.' : 'Κανένα μέλος σε αυτή την κατηγορία.' }}</p>
       }
     </div>
 
@@ -163,6 +172,8 @@ const FILTERS: { key: Filter; label: string }[] = [
     .audit-entry pre { overflow-x: auto; font-size: 12px; background: var(--surface-2, rgba(127, 127, 127, 0.08)); padding: 8px; border-radius: 6px; margin: 4px 0; }
     .mono { font-family: ui-monospace, monospace; font-size: 12px; }
     .segmented button { flex-shrink: 0; padding: 0 10px; }
+    .search { width: 100%; margin: 10px 0 4px; }
+    .code { font-family: ui-monospace, monospace; letter-spacing: 0.08em; }
   `,
 })
 export class AdminSubscriptions {
@@ -171,6 +182,8 @@ export class AdminSubscriptions {
 
   protected readonly data = httpResource<SubscriptionOverview>(() => URLS.adminSubscriptions);
   protected readonly filter = signal<Filter>('all');
+  /** Αναζήτηση μέλους με όνομα ή email (χωρίς διάκριση πεζών/κεφαλαίων και τόνων). */
+  protected readonly search = signal('');
   protected readonly manualFor = signal<MemberSubscription | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -192,6 +205,7 @@ export class AdminSubscriptions {
   protected readonly manual = this.fb.group({
     months: [1, [Validators.required, Validators.min(1), Validators.max(12)]],
     note: ['', Validators.maxLength(200)],
+    memberCode: ['', [Validators.required, Validators.pattern(/^\s*\d(?:[\s-]?\d){9}\s*$/)]],
   });
 
   protected readonly monthlyCents = computed(() => (this.data.hasValue() ? this.data.value().monthlyAmountCents : 0));
@@ -207,7 +221,9 @@ export class AdminSubscriptions {
   });
 
   protected readonly visible = computed(() => {
-    const members = this.data.hasValue() ? this.data.value().members : [];
+    const all = this.data.hasValue() ? this.data.value().members : [];
+    const q = normalizeName(this.search());
+    const members = q ? all.filter((m) => normalizeName(m.fullName).includes(q) || m.email.toLowerCase().includes(q)) : all;
     switch (this.filter()) {
       case 'active': return members.filter((m) => m.active);
       case 'expired': return members.filter((m) => !m.active && m.paidUntil);
@@ -234,15 +250,15 @@ export class AdminSubscriptions {
   }
 
   protected openManual(m: MemberSubscription): void {
-    this.manual.reset({ months: 1, note: '' });
+    this.manual.reset({ months: 1, note: '', memberCode: '' });
     this.manualFor.set(m);
   }
 
   protected saveManual(m: MemberSubscription): void {
-    const { months, note } = this.manual.getRawValue();
+    const { months, note, memberCode } = this.manual.getRawValue();
     const total = euros(months * this.monthlyCents());
     if (!confirm(`Καταχώρηση πληρωμής ${total} (${months} ${months === 1 ? 'μήνας' : 'μήνες'}) για ${m.fullName};`)) return;
-    this.run(this.api.addManualPayment(m.userId, months, note.trim()), `Καταχωρήθηκε πληρωμή ${total} για ${m.fullName}.`, () =>
+    this.run(this.api.addManualPayment(m.userId, months, note.trim(), memberCode.replace(/[\s-]/g, '')), `Καταχωρήθηκε πληρωμή ${total} για ${m.fullName}.`, () =>
       this.manualFor.set(null),
     );
   }

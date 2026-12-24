@@ -1,7 +1,7 @@
 package gr.team.app.dto;
 
 import gr.team.app.model.StaffMember;
-import gr.team.app.model.StaffRole;
+import gr.team.app.enums.StaffRole;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;

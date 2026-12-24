@@ -1,7 +1,7 @@
 package gr.team.app.repository;
 
 import gr.team.app.model.Payment;
-import gr.team.app.model.PaymentStatus;
+import gr.team.app.enums.PaymentStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -32,10 +32,10 @@ public interface PaymentRepository extends JpaRepository<Payment, String> {
 
     List<Payment> findByStatusInOrderByPaidAtDesc(Collection<PaymentStatus> statuses, Pageable page);
 
-    @Query("select max(p.periodEnd) from Payment p where p.userId = :userId and p.status = gr.team.app.model.PaymentStatus.PAID")
+    @Query("select max(p.periodEnd) from Payment p where p.userId = :userId and p.status = gr.team.app.enums.PaymentStatus.PAID")
     Optional<LocalDate> paidUntil(String userId);
 
     /** [userId, μέχρι πότε έχει πληρώσει] για όλους όσους έχουν πληρώσει έστω μία φορά. */
-    @Query("select p.userId, max(p.periodEnd) from Payment p where p.status = gr.team.app.model.PaymentStatus.PAID group by p.userId")
+    @Query("select p.userId, max(p.periodEnd) from Payment p where p.status = gr.team.app.enums.PaymentStatus.PAID group by p.userId")
     List<Object[]> paidUntilPerUser();
 }

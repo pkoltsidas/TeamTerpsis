@@ -1,4 +1,4 @@
-package gr.team.app.model;
+package gr.team.app.enums;
 
 public enum Position {
     GOALKEEPER("Τερματοφύλακας"),

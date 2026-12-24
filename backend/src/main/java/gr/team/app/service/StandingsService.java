@@ -2,7 +2,7 @@ package gr.team.app.service;
 
 import gr.team.app.dto.StandingRow;
 import gr.team.app.model.Match;
-import gr.team.app.model.MatchStatus;
+import gr.team.app.enums.MatchStatus;
 import gr.team.app.model.Team;
 
 import org.springframework.stereotype.Service;

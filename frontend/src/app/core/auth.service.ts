@@ -44,6 +44,11 @@ export class AuthService {
       .pipe(tap((r) => this.store(r)));
   }
 
+  /** Ο 10ψήφιος κωδικός μέλους (για πληρωμή με μετρητά και παραλαβή δώρων). */
+  memberCode(): Observable<{ memberCode: string }> {
+    return this.http.get<{ memberCode: string }>(`${API_BASE}/me/member-code`);
+  }
+
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
     return this.http.put<void>(`${API_BASE}/me/password`, { currentPassword, newPassword });
   }

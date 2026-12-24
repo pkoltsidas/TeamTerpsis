@@ -24,15 +24,20 @@ export interface Announcement {
   body: string;
   imageUrl: string | null;
   pinned: boolean;
+  section: NewsSection;
   authorName: string;
   createdAt: string;
 }
+
+/** Ομάδα (σελίδα «Νέα», αρχική) ή ακαδημία. */
+export type NewsSection = 'TEAM' | 'ACADEMY';
 
 export interface AnnouncementRequest {
   title: string;
   body: string;
   imageUrl: string | null;
   pinned: boolean;
+  section: NewsSection;
 }
 
 export interface Team {
@@ -514,4 +519,144 @@ export interface RewardRequest {
   description: string | null;
   costPoints: number;
   active: boolean;
+}
+
+// ---------- Ακαδημία (χωρίς κανένα στοιχείο των παιδιών) ----------
+
+export type Weekday = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+
+export const WEEKDAYS: { value: Weekday; label: string }[] = [
+  { value: 'MONDAY', label: 'Δευτέρα' },
+  { value: 'TUESDAY', label: 'Τρίτη' },
+  { value: 'WEDNESDAY', label: 'Τετάρτη' },
+  { value: 'THURSDAY', label: 'Πέμπτη' },
+  { value: 'FRIDAY', label: 'Παρασκευή' },
+  { value: 'SATURDAY', label: 'Σάββατο' },
+  { value: 'SUNDAY', label: 'Κυριακή' },
+];
+
+/** Μία προπόνηση: ώρες «17:30». */
+export interface AcademySession {
+  day: Weekday;
+  dayLabel: string;
+  start: string;
+  end: string;
+  venue: string | null;
+}
+
+export interface AcademyGroup {
+  id: string;
+  name: string;
+  /** «2013–2014» ή null */
+  birthYears: string | null;
+  description: string | null;
+  sessions: AcademySession[];
+  coaches: { fullName: string; role: string | null; photoUrl: string | null }[];
+}
+
+export interface AcademyCoach {
+  id: string;
+  fullName: string;
+  role: string | null;
+  photoUrl: string | null;
+  groupNames: string[];
+}
+
+export interface AcademyMatch {
+  id: string;
+  groupId: string;
+  groupName: string;
+  opponent: string;
+  kickoff: string;
+  /** true = εντός έδρας */
+  home: boolean;
+  venue: string | null;
+  competition: string | null;
+  status: MatchStatus;
+  ourGoals: number | null;
+  theirGoals: number | null;
+  outcome: Outcome | null;
+}
+
+export interface Academy {
+  intro: string | null;
+  registrationUrl: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  groups: AcademyGroup[];
+  coaches: AcademyCoach[];
+  upcoming: AcademyMatch[];
+  results: AcademyMatch[];
+}
+
+// Admin
+
+export interface AcademySessionRequest {
+  day: Weekday;
+  start: string;
+  end: string;
+  venue: string | null;
+}
+
+export interface AcademyGroupAdmin {
+  id: string;
+  name: string;
+  birthYearFrom: number | null;
+  birthYearTo: number | null;
+  birthYears: string | null;
+  description: string | null;
+  sortOrder: number;
+  active: boolean;
+  sessions: AcademySession[];
+}
+
+export interface AcademyGroupRequest {
+  name: string;
+  birthYearFrom: number | null;
+  birthYearTo: number | null;
+  description: string | null;
+  active: boolean;
+  sessions: AcademySessionRequest[];
+}
+
+export interface AcademyCoachAdmin {
+  id: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  role: string | null;
+  photoUrl: string | null;
+  groupIds: string[];
+  groupNames: string[];
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface AcademyCoachRequest {
+  firstName: string;
+  lastName: string;
+  role: string | null;
+  photoUrl: string | null;
+  groupIds: string[];
+  sortOrder: number;
+  active: boolean;
+}
+
+export interface AcademyMatchRequest {
+  groupId: string;
+  opponent: string;
+  kickoff: string;
+  home: boolean;
+  venue: string | null;
+  competition: string | null;
+  status: MatchStatus;
+  ourGoals: number | null;
+  theirGoals: number | null;
+}
+
+export interface AcademySettings {
+  intro: string | null;
+  registrationUrl: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
 }

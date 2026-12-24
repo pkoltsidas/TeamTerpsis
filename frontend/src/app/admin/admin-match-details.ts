@@ -1,11 +1,12 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, map } from 'rxjs';
 import { AdminApi, URLS } from '../core/api.service';
-import { errorMessage } from '../core/format';
-import { EVENT_TYPES, EventRequest, GOAL_TYPES, Match, MatchDetails, MatchEventType, POSITIONS, Player } from '../core/models';
+import { errorMessage, normalizeName as norm } from '../core/format';
+import { EVENT_TYPES, EventRequest, GOAL_TYPES, Match, MatchDetails, MatchEvent, MatchEventType, POSITIONS, Player } from '../core/models';
+import { NameCombobox } from '../shared/name-combobox';
 
 type Slot = 'starter' | 'bench' | 'none';
 /** Ένας παίκτης της αποστολής: βασικός/πάγκος και νούμερο αγώνα (1–20). */
@@ -13,13 +14,10 @@ interface Pick { slot: 'starter' | 'bench'; number: number | null; }
 
 const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1);
 
-/** Για σύγκριση ονομάτων: πεζά και χωρίς τόνους («Νίκος» = «νικος»). */
-const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('el').trim();
-
 /** Γκολ, κάρτες, αλλαγές και σύνθεση: μόνο για τους αγώνες της ομάδας μας. */
 @Component({
   selector: 'app-admin-match-details',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FormsModule, NameCombobox],
   template: `
     @if (details.value(); as d) {
       @let m = d.match;
@@ -28,8 +26,8 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLo
       } @else {
 
       <!-- ---------- Γεγονότα ---------- -->
-      <form class="card form" [formGroup]="form" (ngSubmit)="addEvent(m)">
-        <h2>Γκολ, κάρτες, αλλαγές</h2>
+      <form #eventForm class="card form" [class.editing]="editing()" [formGroup]="form" (ngSubmit)="saveEvent(m)">
+        <h2>{{ editing() ? 'Επεξεργασία γεγονότος' : 'Γκολ, κάρτες, αλλαγές' }}</h2>
         @if (goalMismatch(); as warn) {
           <p class="warn" role="status">{{ warn }}</p>
         }
@@ -57,9 +55,8 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLo
         <div class="field">
           <label for="p1">{{ labels().first }}</label>
           @if (playerFromRoster()) {
-            <input id="p1" class="input" list="roster-players" formControlName="playerName" autocomplete="off" maxlength="80"
-                   [placeholder]="v().type === 'GOAL' || v().type === 'PENALTY_GOAL' ? 'Γράψε ή διάλεξε (κενό = άγνωστος)' : 'Γράψε ή διάλεξε παίκτη'"
-                   [attr.aria-invalid]="first().unknown" />
+            <app-name-combobox inputId="p1" formControlName="playerName" [names]="pickableNames()" [invalid]="first().unknown"
+                   [placeholder]="v().type === 'GOAL' || v().type === 'PENALTY_GOAL' ? 'Γράψε ή διάλεξε (κενό = άγνωστος)' : 'Γράψε ή διάλεξε παίκτη'" />
             @if (first().unknown) { <span class="field-error">Δεν υπάρχει στη λίστα. Διάλεξε έναν από τους προτεινόμενους.</span> }
           } @else {
             <input id="p1" class="input" formControlName="playerName" placeholder="Όνομα παίκτη (προαιρετικό στα γκολ)" maxlength="80" />
@@ -70,9 +67,8 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLo
           <div class="field">
             <label for="p2">{{ labels().second }}</label>
             @if (playerFromRoster()) {
-              <input id="p2" class="input" list="roster-players" formControlName="otherPlayerName" autocomplete="off" maxlength="80"
-                     [placeholder]="v().type === 'SUBSTITUTION' ? 'Γράψε ή διάλεξε παίκτη' : 'Γράψε ή διάλεξε (κενό = χωρίς ασίστ)'"
-                     [attr.aria-invalid]="second().unknown" />
+              <app-name-combobox inputId="p2" formControlName="otherPlayerName" [names]="pickableNames()" [invalid]="second().unknown"
+                     [placeholder]="v().type === 'SUBSTITUTION' ? 'Γράψε ή διάλεξε παίκτη' : 'Γράψε ή διάλεξε (κενό = χωρίς ασίστ)'" />
               @if (second().unknown) { <span class="field-error">Δεν υπάρχει στη λίστα. Διάλεξε έναν από τους προτεινόμενους.</span> }
             } @else {
               <input id="p2" class="input" formControlName="otherPlayerName" maxlength="80" />
@@ -80,22 +76,25 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLo
           </div>
         }
 
-        <datalist id="roster-players">
-          @for (p of pickable(); track p.id) { <option [value]="p.fullName"></option> }
-        </datalist>
-
         @if (goalBlocked(); as blocked) { <p class="field-error" role="alert">{{ blocked }}</p> }
         @if (where() === 'event') {
           @if (error()) { <p class="error-box" role="alert">{{ error() }}</p> }
           @if (done()) { <p class="success-box" role="status">{{ done() }}</p> }
         }
-        <button class="btn btn-primary" type="submit" [disabled]="form.invalid || busy() || !!goalBlocked() || first().unknown || second().unknown">Προσθήκη</button>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="form.invalid || busy() || !!goalBlocked() || first().unknown || second().unknown">
+            {{ editing() ? 'Αποθήκευση αλλαγών' : 'Προσθήκη' }}
+          </button>
+          @if (editing()) {
+            <button class="btn btn-ghost" type="button" (click)="cancelEdit()" [disabled]="busy()">Ακύρωση</button>
+          }
+        </div>
       </form>
 
       <h2>Γεγονότα αγώνα</h2>
       <div class="list">
         @for (e of d.events; track e.id) {
-          <div class="list-row">
+          <div class="list-row" [class.selected]="editing()?.id === e.id">
             <div class="info">
               <span class="name">{{ e.minute }}' · {{ e.typeLabel }} · {{ e.homeTeam ? m.homeTeam.name : m.awayTeam.name }}</span>
               <span class="muted small">
@@ -107,6 +106,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLo
               </span>
             </div>
             <div class="row-actions">
+              <button class="btn btn-small btn-ghost" type="button" (click)="editEvent(e, eventForm)" [disabled]="busy()">Επεξεργασία</button>
               <button class="btn btn-small btn-ghost" type="button" (click)="removeEvent(m, e.id)" [disabled]="busy()">Διαγραφή</button>
             </div>
           </div>
@@ -122,11 +122,8 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLo
             Το νούμερο το ορίζεις εσύ για τον συγκεκριμένο αγώνα.</p>
           <div class="field">
             <label for="lsearch">Αναζήτηση παίκτη</label>
-            <input id="lsearch" class="input" type="search" list="lineup-players" autocomplete="off" placeholder="Γράψε ή διάλεξε όνομα"
-                   [value]="search()" (input)="search.set($any($event.target).value)" />
-            <datalist id="lineup-players">
-              @for (p of lineupCandidates(); track p.id) { <option [value]="p.fullName"></option> }
-            </datalist>
+            <app-name-combobox inputId="lsearch" placeholder="Γράψε ή διάλεξε όνομα" [names]="lineupNames()"
+                               [ngModel]="search()" (ngModelChange)="search.set($event)" />
           </div>
           <div class="lineup-cols">
             @for (col of columns(); track col.value) {
@@ -194,6 +191,9 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLo
     .no-select { width: auto; min-width: 72px; min-height: 36px; padding: 0 8px; font-weight: 800; }
     .no-select.bad { border-color: var(--loss-fg); color: var(--loss-fg); }
     .field-error { color: var(--loss-fg); font-size: 14px; font-weight: 600; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    form.editing { outline: 2px solid var(--brand-2); outline-offset: -2px; }
+    .list-row.selected { background: var(--accent-soft); }
   `,
 })
 export class AdminMatchDetails {
@@ -215,6 +215,9 @@ export class AdminMatchDetails {
   // ---------- Φόρμα γεγονότος ----------
 
   protected readonly eventTypes = EVENT_TYPES;
+
+  /** Το γεγονός που διορθώνεται (null = προσθήκη νέου). */
+  protected readonly editing = signal<MatchEvent | null>(null);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     type: ['GOAL' as MatchEventType, Validators.required],
@@ -254,8 +257,13 @@ export class AdminMatchDetails {
     const d = this.details.value();
     const all = this.players.value() ?? [];
     const inLineup = new Set([...(d?.starters ?? []), ...(d?.bench ?? [])].map((p) => p.playerId));
-    return inLineup.size ? all.filter((p) => inLineup.has(p.id)) : all.filter((p) => p.active);
+    // Στην επεξεργασία μένουν διαθέσιμοι και οι παίκτες που έχει ήδη το γεγονός.
+    const e = this.editing();
+    const keep = new Set([e?.playerId, e?.otherPlayerId].filter((id): id is string => !!id));
+    return all.filter((p) => keep.has(p.id) || (inLineup.size ? inLineup.has(p.id) : p.active));
   });
+
+  protected readonly pickableNames = computed(() => this.pickable().map((p) => p.fullName));
 
   /** Το όνομα που γράφτηκε → παίκτης της λίστας (ή «άγνωστο» αν δεν ταιριάζει με κανέναν). */
   protected readonly first = computed(() => this.resolve(this.v().playerName));
@@ -296,7 +304,10 @@ export class AdminMatchDetails {
     const home = this.v().side === 'home';
     const team = home ? m.homeTeam : m.awayTeam;
     const score = (home ? m.homeScore : m.awayScore) ?? 0;
-    const recorded = home ? this.goalCount().home : this.goalCount().away;
+    const e = this.editing();
+    // Το γκολ που διορθώνεται δεν μετράει δύο φορές.
+    const self = e && GOAL_TYPES.includes(e.type) && e.homeTeam === home ? 1 : 0;
+    const recorded = (home ? this.goalCount().home : this.goalCount().away) - self;
     if (recorded < score) return '';
     const line = `${m.homeTeam.name} ${m.homeScore} – ${m.awayScore} ${m.awayTeam.name}`;
     const already = score === 0 ? `η ομάδα ${team.name} δεν σκόραρε` : `για την ομάδα ${team.name} έχουν ήδη καταχωριστεί όλα τα γκολ της (${score})`;
@@ -320,6 +331,8 @@ export class AdminMatchDetails {
     const chosen = this.picks();
     return (this.players.value() ?? []).filter((p) => p.active || chosen.has(p.id));
   });
+
+  protected readonly lineupNames = computed(() => this.lineupCandidates().map((p) => p.fullName));
 
   /** Φίλτρο ονόματος στη σύνθεση. */
   protected readonly search = signal('');
@@ -375,6 +388,27 @@ export class AdminMatchDetails {
     this.details.reload();
   }
 
+  protected editEvent(e: MatchEvent, formEl: HTMLElement): void {
+    this.editing.set(e);
+    this.where.set('event');
+    this.error.set('');
+    this.done.set('');
+    this.form.setValue({
+      type: e.type,
+      minute: e.minute,
+      side: e.homeTeam ? 'home' : 'away',
+      playerName: e.playerName ?? '',
+      otherPlayerName: e.otherPlayerName ?? '',
+    });
+    formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  protected cancelEdit(): void {
+    this.editing.set(null);
+    this.error.set('');
+    this.form.patchValue({ playerName: '', otherPlayerName: '' });
+  }
+
   protected setSide(side: 'home' | 'away'): void {
     this.form.patchValue({ side, playerName: '', otherPlayerName: '' });
   }
@@ -410,7 +444,7 @@ export class AdminMatchDetails {
     });
   }
 
-  protected addEvent(m: Match): void {
+  protected saveEvent(m: Match): void {
     if (this.form.invalid || this.first().unknown || this.second().unknown) return;
     const f = this.form.getRawValue();
     const fromRoster = this.playerFromRoster();
@@ -424,14 +458,20 @@ export class AdminMatchDetails {
       otherPlayerId: fromRoster && hasSecond ? this.second().player?.id ?? null : null,
       otherPlayerName: !fromRoster && hasSecond ? f.otherPlayerName.trim() || null : null,
     };
-    this.run(this.api.addEvent(m.id, body), `Προστέθηκε: ${f.minute}' ${EVENT_TYPES.find((t) => t.value === f.type)?.label}`, 'event', () =>
-      this.form.patchValue({ playerName: '', otherPlayerName: '' }),
-    );
+    const label = `${f.minute}' ${EVENT_TYPES.find((t) => t.value === f.type)?.label}`;
+    const editing = this.editing();
+    const call = editing ? this.api.updateEvent(m.id, editing.id, body) : this.api.addEvent(m.id, body);
+    this.run(call, editing ? `Αποθηκεύτηκε: ${label}` : `Προστέθηκε: ${label}`, 'event', () => {
+      this.editing.set(null);
+      this.form.patchValue({ playerName: '', otherPlayerName: '' });
+    });
   }
 
   protected removeEvent(m: Match, eventId: string): void {
     if (!confirm('Διαγραφή αυτού του γεγονότος;')) return;
-    this.run(this.api.deleteEvent(m.id, eventId), 'Το γεγονός διαγράφηκε.', 'event');
+    this.run(this.api.deleteEvent(m.id, eventId), 'Το γεγονός διαγράφηκε.', 'event', () => {
+      if (this.editing()?.id === eventId) this.cancelEdit();
+    });
   }
 
   protected saveLineup(m: Match): void {

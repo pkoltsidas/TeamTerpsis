@@ -1,4 +1,4 @@
-package gr.team.app.model;
+package gr.team.app.enums;
 
 /**
  * PENDING: φτιάχτηκε παραγγελία στη Viva, ο χρήστης δεν έχει πληρώσει ακόμα. PAID: η πληρωμή επιβεβαιώθηκε.

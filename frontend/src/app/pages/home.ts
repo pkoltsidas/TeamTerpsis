@@ -14,9 +14,14 @@ import { Crest } from '../shared/crest';
   imports: [RouterLink, Crest],
   template: `
     <header class="top">
-      <div>
-        <p class="hello">Καλώς ήρθες{{ auth.isLoggedIn() && auth.firstName() ? ', ' + auth.firstName() : '' }}</p>
-        <h1>{{ teamName }}</h1>
+      <div class="hero-text">
+        @if (auth.isLoggedIn() && auth.firstName()) {
+          <p class="hello">Καλώς ήρθες, {{ auth.firstName() }}</p>
+        }
+        <h1 class="team" [attr.aria-label]="teamName">
+          <span class="t-main" aria-hidden="true">ΑΟ ΤΕΡΨΙΘΕΑ</span>
+          <span class="t-place" aria-hidden="true">ΓΛΥΦΑΔΑΣ</span>
+        </h1>
         <p class="slogan">{{ teamSlogan }}</p>
       </div>
     </header>
@@ -34,6 +39,12 @@ import { Crest } from '../shared/crest';
           <button type="button" class="btn btn-primary" (click)="authDialog.open('register', '/account?tab=rewards')">Εγγραφή</button>
         </section>
       }
+
+      <!-- Η Ακαδημία (στο κινητό δεν είναι στο κάτω μενού: ανοίγει από εδώ) -->
+      <a class="card card-link academy-link" routerLink="/academy">
+        <span><strong>Ακαδημία Τερψιθέας</strong><span class="muted"> · Τμήματα, πρόγραμμα, αποτελέσματα</span></span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
 
       @if (home.error()) {
         <p class="error-box" role="alert">Δεν φορτώθηκαν τα δεδομένα. <button class="link" type="button" (click)="home.reload()">Δοκίμασε ξανά</button></p>
@@ -113,12 +124,23 @@ import { Crest } from '../shared/crest';
       padding: calc(28px + env(safe-area-inset-top)) var(--gutter) 72px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
+      text-align: center;
       gap: 12px;
     }
-    .hello { color: var(--on-brand-muted); font-size: 14px; }
-    .slogan { color: var(--accent); font-size: 15px; font-weight: 600; font-style: italic; margin-top: 4px; }
-    h1 { color: #fff; font-size: 26px; font-weight: 800; }
+    /* Όνομα ομάδας και σύνθημα στο κέντρο, με γαλάζια γραμμή κάτω από το «ΑΟ ΤΕΡΨΙΘΕΑ». */
+    .hello { color: var(--on-brand-muted); font-size: 14px; margin-bottom: 10px; }
+    .team { display: inline-flex; flex-direction: column; line-height: 1.05; margin: 0; }
+    .t-main { color: #fff; font-size: 32px; font-weight: 900; letter-spacing: 0.05em; padding-bottom: 5px; border-bottom: 2px solid var(--accent); }
+    .t-place { color: var(--on-brand-muted); font-size: 13px; font-weight: 600; letter-spacing: 0.34em; padding-top: 5px; }
+    .slogan { color: var(--accent); font-size: 16px; font-weight: 600; font-style: italic; margin-top: 12px; }
+    /* Κινητό: το padding-top κρατά το όνομα κάτω από το κουμπί «Σύνδεση» / avatar πάνω δεξιά. */
+    @media (max-width: 479px) {
+      .top { padding-top: calc(60px + env(safe-area-inset-top)); }
+      .t-main { font-size: 24px; }
+      .t-place { font-size: 11px; }
+      .slogan { font-size: 14px; }
+    }
     .content {
       margin-top: -56px;
       padding: 0 var(--gutter) var(--bottom-space);
@@ -151,6 +173,8 @@ import { Crest } from '../shared/crest';
     .join h2 { font-size: 19px; font-weight: 800; }
     .join ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); font-size: 15px; }
     @media (min-width: 768px) { .join { padding: 24px 32px; } }
+    .academy-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; }
+    .academy-link .arrow { color: var(--brand); font-weight: 800; font-size: 18px; }
     .link { background: none; border: 0; padding: 0; text-decoration: underline; font-weight: 700; color: inherit; cursor: pointer; }
   `,
 })

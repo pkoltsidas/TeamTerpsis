@@ -17,7 +17,7 @@ import { SiteFooter } from './site-footer';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, UserMenu, SiteFooter, AuthDialog, GiftNotice],
   template: `
     <nav class="main-nav" aria-label="Κύριο μενού">
-      <a class="brand" routerLink="/" [attr.aria-label]="teamName"><img [src]="teamLogo" alt="" width="36" height="36" /><span class="brand-name">{{ teamName }}</span></a>
+      <a class="brand" routerLink="/" [attr.aria-label]="teamName"><img [src]="teamLogo" alt="" width="40" height="40" /></a>
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
         Αρχική
@@ -38,7 +38,13 @@ import { SiteFooter } from './site-footer';
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 20a6 6 0 0 0-3-5.2" /></svg>
         Ρόστερ
       </a>
-      <a routerLink="/about" routerLinkActive="active">
+      <!-- Ακαδημία: μόνο στην πάνω μπάρα· στο κινητό ανοίγει από την Αρχική και τον Σύλλογο (το κάτω μενού μένει με 6) -->
+      <a class="desk-only" routerLink="/academy" routerLinkActive="active" #academyLink="routerLinkActive">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v5" /></svg>
+        Ακαδημία
+      </a>
+      <!-- Στο κινητό, όταν είσαι στην Ακαδημία, ενεργός είναι ο «Σύλλογος» -->
+      <a routerLink="/about" routerLinkActive="active" [class.academy-here]="academyLink.isActive">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /><path d="M7 10h10M8 14h8" /></svg>
         Σύλλογος
       </a>
@@ -82,15 +88,15 @@ import { SiteFooter } from './site-footer';
 
     /* ---------- Υπολογιστής: μπάρα επάνω ---------- */
     /*
-     * Σήμα αριστερά και προφίλ / «Σύνδεση» δεξιά, στις άκρες του περιεχομένου· οι 6 σύνδεσμοι στο κέντρο.
-     * Οι δύο εξωτερικές στήλες (1fr) είναι ίσες, άρα οι σύνδεσμοι κεντράρονται ακριβώς, όποιο κι αν είναι το πλάτος του σήματος.
+     * Σήμα και ενότητες αριστερά, προφίλ / «Σύνδεση» δεξιά.
+     * Η τελευταία στήλη (1fr) γεμίζει τον υπόλοιπο χώρο, ώστε το .nav-user να μένει τέρμα δεξιά.
      */
     .main-nav {
       position: sticky;
       top: 0;
       z-index: 10;
       display: grid;
-      grid-template-columns: 1fr repeat(6, auto) 1fr;
+      grid-template-columns: auto repeat(7, auto) 1fr;
       align-items: center;
       gap: 4px;
       height: 64px;
@@ -100,14 +106,11 @@ import { SiteFooter } from './site-footer';
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
       justify-self: start;
-      color: #fff;
-      font-size: 18px;
-      font-weight: 800;
+      margin-right: 16px;
       text-decoration: none;
     }
-    .brand img { width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: 8px; padding: 2px; }
+    .brand img { width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 8px; padding: 2px; }
     a:not(.brand) {
       display: flex;
       align-items: center;
@@ -136,7 +139,6 @@ import { SiteFooter } from './site-footer';
     /* ---------- Tablet / μικρός υπολογιστής: η μπάρα να χωράει ---------- */
     @media (max-width: 1099px) {
       .main-nav { gap: 2px; }
-      .brand-name { display: none; }
       a:not(.brand) { gap: 6px; padding: 0 10px; }
     }
     @media (max-width: 899px) {
@@ -160,7 +162,7 @@ import { SiteFooter } from './site-footer';
         gap: 0;
         min-width: 0;
       }
-      .brand { display: none; }
+      .brand, a.desk-only { display: none; }
       .nav-user { display: none; }
       .float-user {
         display: inline-block;
@@ -182,9 +184,9 @@ import { SiteFooter } from './site-footer';
         font-size: 11px;
       }
       a:not(.brand):hover { color: var(--brand); background: none; }
-      a.active:not(.brand) { color: var(--brand); background: none; }
+      a.active:not(.brand), a.academy-here { color: var(--brand); background: none; }
       a:not(.brand) svg { display: block; width: 24px; height: 24px; flex-shrink: 0; }
-      a.active svg { stroke-width: 2.4; }
+      a.active svg, a.academy-here svg { stroke-width: 2.4; }
     }
     @media (max-width: 359px) {
       a:not(.brand) { font-size: 10px; }

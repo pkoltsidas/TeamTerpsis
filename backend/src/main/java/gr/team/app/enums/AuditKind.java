@@ -1,4 +1,4 @@
-package gr.team.app.audit;
+package gr.team.app.enums;
 
 /** Τι καταγράφηκε. */
 public enum AuditKind {

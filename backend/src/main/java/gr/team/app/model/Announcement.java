@@ -1,5 +1,6 @@
 package gr.team.app.model;
 
+import gr.team.app.enums.NewsSection;
 import gr.team.app.model.id.RandomId;
 import gr.team.app.model.id.RandomIdGenerator;
 import jakarta.persistence.*;
@@ -26,6 +27,14 @@ public class Announcement {
     /** Καρφιτσωμένη: εμφανίζεται πρώτη, ό,τι ημερομηνία κι αν έχει. */
     private boolean pinned = false;
 
+    /**
+     * Ομάδα ή ακαδημία. Το default της στήλης βάζει TEAM στις ανακοινώσεις που υπήρχαν
+     * πριν προστεθεί η ακαδημία (ddl-auto=update).
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(20) default 'TEAM'")
+    private NewsSection section = NewsSection.TEAM;
+
     @ManyToOne(optional = false)
     private AppUser author;
 
@@ -50,6 +59,8 @@ public class Announcement {
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
     public boolean isPinned() { return pinned; }
     public void setPinned(boolean pinned) { this.pinned = pinned; }
+    public NewsSection getSection() { return section; }
+    public void setSection(NewsSection section) { this.section = section; }
     public AppUser getAuthor() { return author; }
     public Instant getCreatedAt() { return createdAt; }
 }

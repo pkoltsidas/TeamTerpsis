@@ -36,7 +36,8 @@ public class SecurityConfig {
             "/api/matches", "/api/matches/*",
             "/api/standings", "/api/teams",
             "/api/players", "/api/players/*", "/api/players/stats", "/api/players/stats/overview",
-            "/api/staff"
+            "/api/staff",
+            "/api/academy", "/api/academy/matches"
     };
 
     /**
@@ -47,7 +48,7 @@ public class SecurityConfig {
      *  - /api/payments/fake/** : ανοιχτό, αλλά υπάρχει μόνο με VIVA_ENV=fake (τοπικές δοκιμές)
      *  - GET /api/sponsors, /api/sponsors/files/** : ανοιχτά (χορηγοί του footer· τα λογότυπα φορτώνονται με <img>)
      *  - Δημόσιο site, ΜΟΝΟ GET: /api/home, /api/about, /api/announcements(/*), /api/matches(/*), /api/standings,
-     *    /api/teams, /api/players(/*), /api/players/stats(/overview), /api/staff
+     *    /api/teams, /api/players(/*), /api/players/stats(/overview), /api/staff, /api/academy(/matches)
      *    (ο επισκέπτης δεν βλέπει την ηλικία των παικτών: βλ. AppController)
      *  - /api/admin/**  : μόνο ADMIN
      *  - όλα τα άλλα    : οποιοσδήποτε συνδεδεμένος χρήστης (π.χ. /api/me/**, /api/users/{id}/avatar)

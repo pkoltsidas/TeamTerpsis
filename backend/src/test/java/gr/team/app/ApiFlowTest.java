@@ -258,6 +258,35 @@ class ApiFlowTest {
                                 {"type":"GOAL","minute":80,"teamId":"%s","playerName":"Κάποιος"}""".formatted(them)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Το σκορ του αγώνα ήταν Εμείς 2 – 1 Ομάδα Β")));
+        // Επεξεργασία γεγονότος: το ίδιο γκολ δεν μετράει διπλά στον έλεγχο του σκορ, κρατάει το id του
+        String theirGoal = JsonPath.read(mvc.perform(get("/api/matches/" + match).header("Authorization", admin))
+                .andReturn().getResponse().getContentAsString(), "$.events[0].id");
+        mvc.perform(put("/api/admin/matches/" + match + "/events/" + theirGoal).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type":"PENALTY_GOAL","minute":85,"teamId":"%s","playerName":"Νικολάου"}""".formatted(them)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events.length()").value(3))
+                .andExpect(jsonPath("$.events[2].id").value(theirGoal))          // ξαναταξινομήθηκε κατά λεπτό
+                .andExpect(jsonPath("$.events[2].type").value("PENALTY_GOAL"))
+                .andExpect(jsonPath("$.events[2].playerName").value("Νικολάου"));
+        // Κάρτα χωρίς παίκτη: 400 · άγνωστο γεγονός: 404
+        mvc.perform(put("/api/admin/matches/" + match + "/events/" + theirGoal).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type":"YELLOW_CARD","minute":85,"teamId":"%s"}""".formatted(them)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/admin/matches/" + match + "/events/EV0000000000").header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type":"GOAL","minute":12,"teamId":"%s","playerName":"Παπαδόπουλος"}""".formatted(them)))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/admin/matches/" + match + "/events/" + theirGoal).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type":"GOAL","minute":12,"teamId":"%s","playerName":"Παπαδόπουλος"}""".formatted(them)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.events[0].id").value(theirGoal));
         // Διόρθωση σκορ κάτω από τα καταχωρισμένα γκολ: 400 · σε 3–1: ΟΚ, και ξανά πίσω σε 2–1
         mvc.perform(put("/api/admin/matches/" + match + "/result").header("Authorization", admin)
                         .contentType(MediaType.APPLICATION_JSON)

@@ -2,7 +2,7 @@ package gr.team.app.dto;
 
 import gr.team.app.dto.LeagueDtos.MatchResponse;
 import gr.team.app.dto.PlayerDtos.PlayerResponse;
-import gr.team.app.model.Position;
+import gr.team.app.enums.Position;
 
 import java.util.List;
 

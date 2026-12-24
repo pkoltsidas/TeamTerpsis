@@ -35,7 +35,7 @@ public interface PointEntryRepository extends JpaRepository<PointEntry, String> 
 
     @Modifying
     @Query("delete from PointEntry e where e.matchId = :matchId and e.reason = :reason")
-    int deleteByMatchIdAndReason(String matchId, gr.team.app.model.PointReason reason);
+    int deleteByMatchIdAndReason(String matchId, gr.team.app.enums.PointReason reason);
 
     @Modifying
     @Query("delete from PointEntry e where e.userId = :userId")

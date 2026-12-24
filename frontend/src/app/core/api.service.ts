@@ -5,6 +5,13 @@ import { API_BASE } from './config';
 import {
   About,
   AboutRequest,
+  AcademyCoachAdmin,
+  AcademyCoachRequest,
+  AcademyGroupAdmin,
+  AcademyGroupRequest,
+  AcademyMatch,
+  AcademyMatchRequest,
+  AcademySettings,
   Announcement,
   AnnouncementRequest,
   EventRequest,
@@ -34,6 +41,13 @@ import {
 export const URLS = {
   home: `${API_BASE}/home`,
   announcements: `${API_BASE}/announcements`,
+  academyNews: `${API_BASE}/announcements?section=ACADEMY`,
+  academy: `${API_BASE}/academy`,
+  academyMatches: (groupId: string | null) => `${API_BASE}/academy/matches${groupId ? `?group=${encodeURIComponent(groupId)}` : ''}`,
+  adminAcademyGroups: `${API_BASE}/admin/academy/groups`,
+  adminAcademyCoaches: `${API_BASE}/admin/academy/coaches`,
+  adminAcademyMatches: `${API_BASE}/admin/academy/matches`,
+  adminAcademySettings: `${API_BASE}/admin/academy/settings`,
   matches: (view: 'upcoming' | 'results' | 'league-upcoming' | 'league-results' | 'all') => `${API_BASE}/matches?view=${view}`,
   match: (id: string) => `${API_BASE}/matches/${id}`,
   standings: `${API_BASE}/standings`,
@@ -140,6 +154,9 @@ export class AdminApi {
   addEvent(matchId: string, body: EventRequest): Observable<MatchDetails> {
     return this.http.post<MatchDetails>(`${this.base}/matches/${matchId}/events`, body);
   }
+  updateEvent(matchId: string, eventId: string, body: EventRequest): Observable<MatchDetails> {
+    return this.http.put<MatchDetails>(`${this.base}/matches/${matchId}/events/${eventId}`, body);
+  }
   deleteEvent(matchId: string, eventId: string): Observable<MatchDetails> {
     return this.http.delete<MatchDetails>(`${this.base}/matches/${matchId}/events/${eventId}`);
   }
@@ -178,6 +195,42 @@ export class AdminApi {
     return this.http.delete<void>(`${this.base}/staff/${id}`);
   }
 
+  // Ακαδημία
+  createAcademyGroup(body: AcademyGroupRequest): Observable<AcademyGroupAdmin> {
+    return this.http.post<AcademyGroupAdmin>(`${this.base}/academy/groups`, body);
+  }
+  updateAcademyGroup(id: string, body: AcademyGroupRequest): Observable<AcademyGroupAdmin> {
+    return this.http.put<AcademyGroupAdmin>(`${this.base}/academy/groups/${id}`, body);
+  }
+  /** Η νέα σειρά των τμημάτων (όλα τα ids). */
+  reorderAcademyGroups(ids: string[]): Observable<AcademyGroupAdmin[]> {
+    return this.http.put<AcademyGroupAdmin[]>(`${this.base}/academy/groups/order`, { ids });
+  }
+  deleteAcademyGroup(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/academy/groups/${id}`);
+  }
+  createAcademyCoach(body: AcademyCoachRequest): Observable<AcademyCoachAdmin> {
+    return this.http.post<AcademyCoachAdmin>(`${this.base}/academy/coaches`, body);
+  }
+  updateAcademyCoach(id: string, body: AcademyCoachRequest): Observable<AcademyCoachAdmin> {
+    return this.http.put<AcademyCoachAdmin>(`${this.base}/academy/coaches/${id}`, body);
+  }
+  deleteAcademyCoach(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/academy/coaches/${id}`);
+  }
+  createAcademyMatch(body: AcademyMatchRequest): Observable<AcademyMatch> {
+    return this.http.post<AcademyMatch>(`${this.base}/academy/matches`, body);
+  }
+  updateAcademyMatch(id: string, body: AcademyMatchRequest): Observable<AcademyMatch> {
+    return this.http.put<AcademyMatch>(`${this.base}/academy/matches/${id}`, body);
+  }
+  deleteAcademyMatch(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/academy/matches/${id}`);
+  }
+  updateAcademySettings(body: AcademySettings): Observable<AcademySettings> {
+    return this.http.put<AcademySettings>(`${this.base}/academy/settings`, body);
+  }
+
   // Χρήστες
   deleteUser(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/users/${id}`);
@@ -187,8 +240,8 @@ export class AdminApi {
   setSubscriptionAmount(monthlyAmountCents: number): Observable<SubscriptionOverview> {
     return this.http.put<SubscriptionOverview>(`${this.base}/subscriptions/settings`, { monthlyAmountCents });
   }
-  addManualPayment(userId: string, months: number, note: string): Observable<SubscriptionOverview> {
-    return this.http.post<SubscriptionOverview>(`${this.base}/subscriptions/${userId}/manual`, { months, note });
+  addManualPayment(userId: string, months: number, note: string, memberCode: string): Observable<SubscriptionOverview> {
+    return this.http.post<SubscriptionOverview>(`${this.base}/subscriptions/${userId}/manual`, { months, note, memberCode });
   }
   /** Ακύρωση πληρωμής (επιστροφή χρημάτων): τα χρήματα επιστρέφονται χωριστά, από τη Viva. */
   refundPayment(paymentId: string): Observable<SubscriptionOverview> {
@@ -213,8 +266,8 @@ export class AdminApi {
     return this.http.delete<RewardsOverview>(`${this.base}/rewards/catalog/${id}`);
   }
   /** Το δώρο παραδόθηκε: αφαιρούνται οι πόντοι από το πορτοφόλι του μέλους. */
-  completeRedemption(id: string, note: string): Observable<RewardsOverview> {
-    return this.http.post<RewardsOverview>(`${this.base}/rewards/redemptions/${id}/complete`, { note });
+  completeRedemption(id: string, note: string, memberCode: string): Observable<RewardsOverview> {
+    return this.http.post<RewardsOverview>(`${this.base}/rewards/redemptions/${id}/complete`, { note, memberCode });
   }
   rejectRedemption(id: string, note: string): Observable<RewardsOverview> {
     return this.http.post<RewardsOverview>(`${this.base}/rewards/redemptions/${id}/reject`, { note });

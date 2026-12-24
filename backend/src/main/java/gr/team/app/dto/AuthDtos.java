@@ -1,7 +1,7 @@
 package gr.team.app.dto;
 
 import gr.team.app.model.AppUser;
-import gr.team.app.model.Role;
+import gr.team.app.enums.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

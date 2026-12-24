@@ -108,6 +108,25 @@ const STRENGTH = [
                 @if (msg().section === 'photo') { <p [class]="msg().ok ? 'success-box' : 'error-box'" role="status">{{ msg().text }}</p> }
               </section>
 
+              <!-- Κωδικός μέλους -->
+              <section class="card block" aria-labelledby="h-code">
+                <div class="block-head">
+                  <h2 id="h-code">Κωδικός μέλους</h2>
+                  <p class="muted small">Δώσ' τον στον διαχειριστή όταν πληρώνεις συνδρομή με μετρητά ή παραλαμβάνεις δώρο,
+                    για να καταχωρηθεί στον δικό σου λογαριασμό. Μην τον δίνεις σε άλλους.</p>
+                </div>
+                <div class="code-row">
+                  <span class="member-code" [class.hidden-code]="!memberCode()" aria-live="polite">
+                    {{ memberCode() ? groupCode(memberCode()!) : '**********' }}
+                  </span>
+                  <button class="btn btn-ghost btn-small" type="button" (click)="toggleMemberCode()" [disabled]="codeLoading()"
+                          [attr.aria-label]="memberCode() ? 'Απόκρυψη κωδικού μέλους' : 'Εμφάνιση κωδικού μέλους'">
+                    {{ codeLoading() ? 'Φόρτωση…' : memberCode() ? 'Απόκρυψη' : 'Εμφάνιση κωδικού' }}
+                  </button>
+                </div>
+                @if (codeError()) { <p class="error-box" role="alert">{{ codeError() }}</p> }
+              </section>
+
               <!-- Στοιχεία -->
               <form class="card block" [formGroup]="profile" (ngSubmit)="saveProfile()" aria-labelledby="h-profile">
                 <div class="block-head">
@@ -244,6 +263,9 @@ const STRENGTH = [
     </main>
   `,
   styles: `
+    .code-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .member-code { font: 700 22px ui-monospace, monospace; letter-spacing: .1em; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+    .hidden-code { color: var(--muted); }
     .layout { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
     .side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 84px; }
     .content { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -344,6 +366,10 @@ export class Account {
   protected readonly msg = signal<{ section: Section | null; ok: boolean; text: string }>({ section: null, ok: true, text: '' });
   protected readonly show = signal({ pcur: false, old: false, next: false });
   protected readonly confirmDelete = signal(false);
+  /** Ο κωδικός μέλους: φορτώνεται μόνο όταν ζητηθεί και κρύβεται ξανά με «Απόκρυψη». */
+  protected readonly memberCode = signal<string | null>(null);
+  protected readonly codeLoading = signal(false);
+  protected readonly codeError = signal('');
 
   private msgTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -413,6 +439,32 @@ export class Account {
 
   protected toggle(field: 'pcur' | 'old' | 'next'): void {
     this.show.update((s) => ({ ...s, [field]: !s[field] }));
+  }
+
+  // ---------- Κωδικός μέλους ----------
+
+  protected toggleMemberCode(): void {
+    if (this.memberCode()) {
+      this.memberCode.set(null);
+      return;
+    }
+    this.codeLoading.set(true);
+    this.codeError.set('');
+    this.auth.memberCode().subscribe({
+      next: (r) => {
+        this.codeLoading.set(false);
+        this.memberCode.set(r.memberCode);
+      },
+      error: (e) => {
+        this.codeLoading.set(false);
+        this.codeError.set(errorMessage(e));
+      },
+    });
+  }
+
+  /** «1234 567 890»: πιο εύκολο να διαβαστεί φωναχτά. */
+  protected groupCode(code: string): string {
+    return code.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3');
   }
 
   // ---------- Φωτογραφία ----------

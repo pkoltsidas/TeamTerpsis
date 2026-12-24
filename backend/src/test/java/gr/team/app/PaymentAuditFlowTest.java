@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import gr.team.app.audit.AuditKind;
+import gr.team.app.enums.AuditKind;
 import gr.team.app.audit.AuditWriter;
 import gr.team.app.audit.PaymentAuditEntry;
 import org.junit.jupiter.api.*;

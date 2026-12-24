@@ -1,4 +1,4 @@
-package gr.team.app.model;
+package gr.team.app.enums;
 
 /** Ρόλοι του τεχνικού επιτελείου, με τη σειρά που εμφανίζονται. */
 public enum StaffRole {

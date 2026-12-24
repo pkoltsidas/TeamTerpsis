@@ -38,13 +38,15 @@ public class CacheConfig {
     public static final String ANNOUNCEMENTS = "announcements";  // key: all | latest | id
     public static final String STAFF = "staff";
     public static final String ABOUT = "about";
+    public static final String ACADEMY = "academy";                  // η σελίδα «Ακαδημία»
+    public static final String ACADEMY_MATCHES = "academyMatches";   // key: id τμήματος ή all
 
     @Bean
     CacheManager cacheManager(@Value("${app.cache.ttl-minutes:30}") long ttlMinutes,
                               @Value("${app.cache.max-entries:1000}") long maxEntries) {
         CaffeineCacheManager caffeine = new CaffeineCacheManager();
         caffeine.setCacheNames(List.of(STANDINGS, MATCHES, MATCH_DETAILS, TEAMS, PLAYER_STATS, STATS_OVERVIEW,
-                PLAYER_PROFILE, ROSTER, ANNOUNCEMENTS, STAFF, ABOUT));
+                PLAYER_PROFILE, ROSTER, ANNOUNCEMENTS, STAFF, ABOUT, ACADEMY, ACADEMY_MATCHES));
         caffeine.setCaffeine(Caffeine.newBuilder()
                 .expireAfterWrite(Duration.ofMinutes(ttlMinutes))
                 .maximumSize(maxEntries));

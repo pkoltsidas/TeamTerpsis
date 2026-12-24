@@ -113,7 +113,7 @@ import { Match, Round, RoundSummary, Team } from '../core/models';
               </span>
             </div>
             <div class="row-actions">
-              <button class="btn btn-small btn-ghost" type="button" (click)="edit(m)">Αλλαγή</button>
+              <button class="btn btn-small btn-ghost" type="button" (click)="edit(m)">Επεξεργασία</button>
               <button class="btn btn-small btn-danger" type="button" (click)="remove(m)">Διαγραφή</button>
             </div>
           </div>

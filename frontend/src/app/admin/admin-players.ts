@@ -70,7 +70,7 @@ import { AdminStaff } from './admin-staff';
             <span class="muted small">{{ p.positionLabel }}{{ p.active ? '' : ' · ανενεργός' }}</span>
           </div>
           <div class="row-actions">
-            <button class="btn btn-small btn-ghost" type="button" (click)="edit(p)">Αλλαγή</button>
+            <button class="btn btn-small btn-ghost" type="button" (click)="edit(p)">Επεξεργασία</button>
             <button class="btn btn-small btn-danger" type="button" (click)="remove(p)">Διαγραφή</button>
           </div>
         </div>

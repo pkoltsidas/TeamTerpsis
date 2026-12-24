@@ -12,6 +12,7 @@ import gr.team.app.dto.PlayerStatsDtos.PlayerStats;
 import gr.team.app.dto.PlayerStatsDtos.StatsOverview;
 import gr.team.app.dto.StaffDtos.StaffResponse;
 import gr.team.app.dto.StandingRow;
+import gr.team.app.enums.NewsSection;
 import gr.team.app.service.AboutService;
 import gr.team.app.service.ContentService;
 import gr.team.app.service.LeagueService;
@@ -66,9 +67,10 @@ public class AppController {
                 content.latestAnnouncements());
     }
 
+    /** ?section=ACADEMY για της ακαδημίας· χωρίς section → της ομάδας (σελίδα «Νέα»). */
     @GetMapping("/announcements")
-    public List<AnnouncementResponse> announcements() {
-        return content.allAnnouncements();
+    public List<AnnouncementResponse> announcements(@RequestParam(defaultValue = "TEAM") NewsSection section) {
+        return content.allAnnouncements(section);
     }
 
     @GetMapping("/announcements/{id}")
